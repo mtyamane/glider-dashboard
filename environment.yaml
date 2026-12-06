@@ -2,12 +2,35 @@ name: glidydash
 channels:
   - conda-forge
 dependencies:
-  - matplotlib>=3.6.*
-  - numpy>=1.23
-  - pandas>=2.1
   - pip
   - pytest
   - pyyaml>=5.4.1
-  - scipy>=1.9
   - setuptools_scm>=8.1
-  - sphinx
+  - sphinx                   # TODO: build for documentation
+  
+  # data load and processing
+  - numpy>=1.23
+  - pandas>=2.1
+  - scipy>=1.9
+  - xarray>=2024.09          # tested 2026.12.0, needs BinGrouper/TimeResampler
+  - scipy>=1.12              # used by xarray interpolation
+  - netcdf4>=1.6             # NetCDF output
+  - gsw>=3.6                 # TEOS-10 salinity, density, depth
+
+  # plotting and the dashboard
+  - matplotlib>=3.6.*
+  - cmocean>=4.0             # oceanographic colormaps
+  - panel>=1.5
+  - holoviews>=1.19
+  - hvplot>=0.10
+  - bokeh>=3.4
+  - param>=2.1
+
+
+
+  - pip:
+    - dbdreader>=0.6.3     # Slocum binary reader
+
+    # notebooks
+    - jupyterlab
+    - ipykernel
