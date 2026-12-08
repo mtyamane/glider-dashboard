@@ -45,7 +45,7 @@ def make_heatmap(data, variable, start, end, depth_min, depth_max):
         f"Heatmap: {variable}",
         f"{da.size:,} samples between {depth_min:g} and {depth_max:g} m · "
         f"units: {da.attrs.get('units', '?')}",
-        height=260,
+        height=240,
     )
 
 
