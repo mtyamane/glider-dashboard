@@ -107,13 +107,11 @@ def make_map(data, start, end):
                            height=MAP_HEIGHT)
 
     fixes["x"], fixes["y"] = to_web_mercator(fixes.lon, fixes.lat)
-    fixes["day"] = (fixes.time - fixes.time.iloc[0]) / pd.Timedelta("1D")   # colour scale
 
     basemap = hv.Tiles(OCEAN_TILES_URL, name="Esri Ocean")
     track = hv.Path(fixes[["x", "y"]]).opts(color="black", line_width=1, alpha=0.6)
-    surfacings = hv.Points(fixes, kdims=["x", "y"], vdims=["day", "time", "lat", "lon"]).opts(
-        color="day", cmap="viridis", size=6, colorbar=True,
-        clabel="days since first fix in window",
+    surfacings = hv.Points(fixes, kdims=["x", "y"], vdims=["time", "lat", "lon"]).opts(
+        color="navy", size=6,
         tools=["hover"], hover_tooltips=[("time", "@time{%F %H:%M}"),
                                          ("lat", "@lat{0.0000}"),
                                          ("lon", "@lon{0.0000}")],
