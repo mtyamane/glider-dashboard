@@ -1,0 +1,57 @@
+# The data folder: ignore everything in it except its README,
+# so the folder (and instructions for filling it) still appear on GitHub.
+data/*
+
+# Slocum binary files, wherever they are in the repository
+# .dbd .ebd .sbd .tbd .mbd .nbd (any case)
+*.[dDeEsStTmMnN][bB][dD]
+# compressed versions: .dcd .ecd .scd .tcd .mcd .ncd
+*.[dDeEsStTmMnN][cC][dD]
+
+# Slocum sensor-list cache files
+# .cac
+*.[cC][aA][cC]
+# .ccc (compressed)
+*.[cC][cC][cC]
+cache/
+
+# Data products written by the notebooks or dashboard
+*.nc
+*.nc4
+*.h5
+*.hdf5
+*.zarr/
+*.parquet
+
+# Zipped data you might download or pass around
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+
+# =============================================================================
+# Python, Jupyter and Panel
+# =============================================================================
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+# pn.cache(to_disk=True) writes here
+.cache/
+.panel_cache/
+
+# Virtual environments (the conda environment.yml IS committed)
+.venv/
+venv/
+env/
+
+# =============================================================================
+# Editors and operating systems
+# =============================================================================
+.vscode/
+.idea/
+*.swp
+.DS_Store
+# macOS metadata files (seen in the zips you uploaded)
+._*
+Thumbs.db
+desktop.ini
