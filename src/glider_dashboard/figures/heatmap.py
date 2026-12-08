@@ -48,8 +48,8 @@ def make_heatmap(data, variable, start, end, depth_min, depth_max):
     ax.invert_yaxis()                                           # puts the surface at the top.
     ax.set_ylabel("Depth (m)")                                  # add labels
     ax.set_title(variable)
-    fig.colorbar(points, ax=ax, label=da.attrs.get("units", ""))# add colorscale
-    return pn.pane.Matplotlib(fig, tight=True)                  # returns chart to panel
+    fig.colorbar(points, ax=ax, label=da.attrs.get("units", "")) # add colorscale
+    return pn.pane.Matplotlib(fig, tight=True, margin=0, sizing_mode="scale_width") # returns chart to panel
 
 
 
