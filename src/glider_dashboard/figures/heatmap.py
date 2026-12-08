@@ -23,6 +23,7 @@ not plt.subplots(): pyplot keeps every figure in memory inside a running server.
 Preview on its own, from the dashboard folder:   python -m figures.heatmap
 """
 import panel as pn                                       # noqa: F401  (you'll need it)
+from matplotlib.figure import Figure
 
 from figures.placeholder import placeholder
 
@@ -41,15 +42,18 @@ def make_heatmap(data, variable, start, end, depth_min, depth_max):
     """
     da = data.window(start, end).sci[variable].dropna("time")
     da = da.where((da.depth >= depth_min) & (da.depth <= depth_max), drop=True)
-    return placeholder(
-        f"Heatmap: {variable}",
-        f"{da.size:,} samples between {depth_min:g} and {depth_max:g} m · "
-        f"units: {da.attrs.get('units', '?')}",
-        height=240,
-    )
+    fig = Figure(figsize=(8, 3))
+    ax = fig.add_subplot()
+    points = ax.scatter(da.time, da.depth, c=da.values, s=2)    # draws one dot per measurement: time across, depth down, color showing the value.
+    ax.invert_yaxis()                                           # puts the surface at the top.
+    ax.set_ylabel("Depth (m)")                                  # add labels
+    ax.set_title(variable)
+    fig.colorbar(points, ax=ax, label=da.attrs.get("units", ""))# add colorscale
+    return pn.pane.Matplotlib(fig, tight=True)                  # returns chart to panel
+
 
 
 if __name__ == "__main__":
     from figures.preview import preview
-    preview(make_heatmap, "Heatmap", variable="temperature",
+    preview(make_heatmap, "Heatmap", variable="sci_water_temp",
             start=None, end=None, depth_min=0, depth_max=400)
