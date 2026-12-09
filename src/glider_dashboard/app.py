@@ -26,6 +26,8 @@ from figures.map import make_map
 from figures.timeseries import make_timeseries
 from figures.ts_diagram import make_ts_diagram
 from glider_data import load_glider
+from controls.input_box import make_depth_input_box, make_time_input_box
+
 
 pn.extension(sizing_mode="stretch_width")
 
@@ -64,6 +66,8 @@ CONTROLS
 """
 time_slider = make_time_slider(data)
 depth_slider = make_depth_slider(data)
+time_box = make_time_input_box(time_slider) 
+depth_box = make_depth_input_box(depth_slider)
 variable_picker = make_variable_picker()
 
 # value_throttled changes only when you let go of a slider
@@ -130,7 +134,9 @@ sidebar_col = pn.Column(
     img_glider,
     description,
     time_slider,
+    time_box,
     depth_slider,
+    depth_box,
     variable_picker,
     sizing_mode="stretch_width",
 )
