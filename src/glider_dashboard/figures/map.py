@@ -33,7 +33,7 @@ import pandas as pd
 import panel as pn
 from holoviews.util.transform import lon_lat_to_easting_northing
 
-from figures.placeholder import placeholder
+from figures.placeholder import placeholder # noqa: F401
 
 OCEAN_TILES_URL = (
     "https://server.arcgisonline.com/ArcGIS/rest/services/"
