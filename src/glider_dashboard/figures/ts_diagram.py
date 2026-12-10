@@ -15,11 +15,10 @@ import panel as pn                             # noqa: E402, F401
 
 from figures.placeholder import placeholder    # noqa: E402
 from matplotlib.figure import Figure           # noqa: E402
-import hvplot.pandas 
+import hvplot.pandas                           # noqa: E402
 
 def make_ts_diagram(data, start, end, depth_min, depth_max):
     """Temperature against salinity for every CTD sample, coloured by depth."""
-    # 1. Get the data: one row per sample, with columns salinity, sci_water_temp, depth
     sci = data.window(start, end).sci
     df = sci[["salinity", "sci_water_temp"]].to_dataframe().dropna()
     df = df[(df.depth >= depth_min) & (df.depth <= depth_max)]
@@ -27,7 +26,7 @@ def make_ts_diagram(data, start, end, depth_min, depth_max):
     if df.empty:
         return placeholder("T–S diagram", "No CTD samples in this time window and depth range.", height=460)
 
-    """
+    """ Matplotlib example
     fig = Figure(figsize=(6, 5))
     ax = fig.add_subplot()
 
@@ -45,7 +44,7 @@ def make_ts_diagram(data, start, end, depth_min, depth_max):
         x="salinity", y="sci_water_temp", c="depth", cmap="viridis_r", size=3,
         xlabel="Salinity (PSU)", ylabel="Temperature (°C)", clabel="Depth (m)",
         title=f"{len(df):,} samples",
-        hover_cols=["time", "depth"],                    # shown when you hover over a point
+        hover_cols=["time", "depth"],  # shown when you hover over a point
         height=460, responsive=True,
     )
 
