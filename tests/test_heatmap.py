@@ -133,9 +133,6 @@ def test_heatmap_pattern():
         # Builds the heatmap with the same settings as the dashboard.
         result = make_heatmap(test_data, test_variable, start_date, end_date, depth_min, depth_max)
 
-        print(result.object.axes[0].get_xlabel())
-        print(result.object.axes[0].get_ylabel())
-
         # Checks if the dot count equals the number of expected rows.
         assert len(result.object.axes[0].collections[0].get_offsets()) == len(rows)
 

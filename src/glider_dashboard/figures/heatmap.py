@@ -81,6 +81,13 @@ def make_heatmap(data, variable, start, end, depth_min, depth_max):
     ax.set_ylabel("Depth (m)")
     ax.set_xlabel("Time")
     ax.set_title(variable)
+    #ax.tick_params(axis="x", rotation=30)                           # rotates x-axis label
+    #for label in ax.get_xticklabels():
+    #    label.set_horizontalalignment("right")
+    #    label.set_rotation_mode("anchor")
+    locator = mdates.AutoDateLocator()
+    ax.xaxis.set_major_locator(locator)
+    ax.xaxis.set_major_formatter(mdates.ConciseDateFormatter(locator))
     fig.colorbar(points, ax=ax, label=da.attrs.get("units", ""))    # add color scale
 >>>>>>> 298f745 (Heatmap: added x-axis label, test axis labels)
     
