@@ -35,10 +35,12 @@ def test_map_smoke():
     Author: ZoljargalZoey
     Reviewer: dannerjsp
     Category: Smoke test
-    Simple smoke test to check that make_map runs without errors on the fake data.
+    Simple smoke test to check that make_map runs without errors on the fake data 
+    within the time window of Jan 6-8, 2025.
     """
 
     make_map(test_data, test_start, test_end)
+    return
     
 def test_map_oneshot():
     """
@@ -118,6 +120,9 @@ def test_map_pattern():
                         "2025-01-10", "2025-01-11", "2025-01-12", "2025-01-13", "2025-01-14"]
 
     # Days for which a map is expected.
+    # Same day is used as both start and end to test how the function works for each day 
+    # (i.e returning map for days with GPS fixes and returning "No GPS fixes" placeholder 
+    # for days without GPS fixes.)
     for day in days_with_fixes:
         result = make_map(test_data, pd.to_datetime(day), pd.to_datetime(day))
         assert isinstance(result, pn.pane.HoloViews)
