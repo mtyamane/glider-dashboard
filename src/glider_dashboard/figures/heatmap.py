@@ -40,20 +40,38 @@ def make_heatmap(data, variable, start, end, depth_min, depth_max):
     (xarray's groupby with BinGrouper / TimeResampler, or pandas pd.cut +
     groupby), then ax.pcolormesh.
     """
+    
+    # Selects time range data.
     da = data.window(start, end).sci[variable].dropna("time")
+    if da.size == 0:
+        return placeholder("Error: No Time Data\n", "Selected time range is invalid.\n", height=250)    # Error message for invalid time inputs.
+    
+    # Selects depth range data.
     da = da.where((da.depth >= depth_min) & (da.depth <= depth_max), drop=True)
+    if da.size == 0:
+        return placeholder("Error: No Depth Data\n", "Selected depth range is invalid.\n", height=250)  # Error message for invalid depth inputs.
+    
+    # Draws the plot.
     fig = Figure(figsize=(8, 3))
     ax = fig.add_subplot()
-    points = ax.scatter(da.time, da.depth, c=da.values, s=2)    # draws one dot per measurement: time across, depth down, color showing the value.
-    ax.invert_yaxis()                                           # puts the surface at the top.
-    ax.set_ylabel("Depth (m)")                                  # add labels
+    
+    # Draws one dot per measurement.
+    points = ax.scatter(da.time, da.depth, c=da.values, s=2) 
+    ax.invert_yaxis()   # puts the surface at the top.
+    
+    # Adds labels
+    ax.set_ylabel("Depth (m)")
     ax.set_title(variable)
-    fig.colorbar(points, ax=ax, label=da.attrs.get("units", "")) # add colorscale
-    return pn.pane.Matplotlib(fig, tight=True, margin=0, sizing_mode="scale_width") # returns chart to panel
+    fig.colorbar(points, ax=ax, label=da.attrs.get("units", ""))    # add color scale
+    
+    # Returns chart to panel.
+    return pn.pane.Matplotlib(fig, tight=True, margin=0, sizing_mode="scale_width")
 
 
 
 if __name__ == "__main__":
     from figures.preview import preview
-    preview(make_heatmap, "Heatmap", variable="sci_water_temp",
-            start=None, end=None, depth_min=0, depth_max=400)
+    preview(make_heatmap, "Heatmap", 
+            variable="sci_water_temp",      # data name
+            start=None, end=None,           # use the whole deployment
+            depth_min=0, depth_max=400)     # show 0 to 400m
