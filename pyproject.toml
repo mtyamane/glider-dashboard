@@ -37,4 +37,9 @@ Homepage = "https://github.com/mtyamane/glider-dashboard"
 Issues = "https://github.com/mtyamane/glider-dashboard/issues"
 
 [tool.pytest.ini_options]
+<<<<<<< HEAD
 pythonpath = ["src/glider_dashboard"]
+=======
+pythonpath = ["src/glider_dashboard"]
+testpaths = ["tests"]
+>>>>>>> 8e18cfa (Add heatmap tests)
