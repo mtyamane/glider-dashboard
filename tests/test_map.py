@@ -1,7 +1,10 @@
 """ 
-Our team built a small fake GliderData with 5 GPS fixes (Jan 5-9, 2025) so the tests 
-don't need the complicated real glider data. All 4 members used similar fake data but slightly
-different according to the function being tested.
+- This file contains tests for the map.py module in the figures package. 
+The tests are designed to verify the functionality of the make_map and gps_fixes functions, 
+ensuring they handle various scenarios correctly.
+- Our team built a small fake GliderData with 5 GPS fixes (Jan 5-9, 2025) so the tests 
+don't need the complicated real glider data. All 4 members used similar fake data but 
+slightly different according to the function being tested.
 """
 
 from figures.map import make_map, gps_fixes, to_web_mercator
@@ -50,7 +53,7 @@ def test_map_oneshot():
     # Running the function on the fake data
     actual = gps_fixes(test_data, test_start, test_end)
     
-    # print(actual) #Commented out when not needed to see the actual output
+    # print(actual) #Commented out when not needed to see the output values.
 
     assert actual.lat.tolist() == [29, 20, 32]
     assert actual.lon.tolist() == [12, 16, 14]
