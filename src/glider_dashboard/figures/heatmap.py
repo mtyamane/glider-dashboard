@@ -57,20 +57,25 @@ def make_heatmap(data, variable, start, end, depth_min, depth_max):
     
     # Draws one dot per measurement.
     points = ax.scatter(da.time, da.depth, c=da.values, s=2) 
-    ax.invert_yaxis()   # puts the surface at the top.
+    ax.invert_yaxis()                                               # puts the surface at the top.
     
     # Adds labels
-    ax.set_ylabel("Depth (m)")
-    ax.set_xlabel("Time")
-    ax.set_title(variable)
-    #ax.tick_params(axis="x", rotation=30)                           # rotates x-axis label
+    ax.set_ylabel("Depth (m)")                                      # y-axis label
+    ax.set_xlabel("Time")                                           # x-axis label
+    ax.set_title(variable)                                          # plot title
+    
+    # Old x-axis label approach
+    #ax.tick_params(axis="x", rotation=30)                          # rotates x-axis label
     #for label in ax.get_xticklabels():
     #    label.set_horizontalalignment("right")
     #    label.set_rotation_mode("anchor")
-    locator = mdates.AutoDateLocator()
+    
+    # Short, readable date labels on x-axis that adapt to time range
+    locator = mdates.AutoDateLocator()                              # picks where the date ticks go
     ax.xaxis.set_major_locator(locator)
-    ax.xaxis.set_major_formatter(mdates.ConciseDateFormatter(locator))
-    fig.colorbar(points, ax=ax, label=da.attrs.get("units", ""))    # add color scale
+    ax.xaxis.set_major_formatter(mdates.ConciseDateFormatter(locator)) # shortens date labels
+
+    fig.colorbar(points, ax=ax, label=da.attrs.get("units", ""))    # adds color scale
     
     # Returns chart to panel.
     return pn.pane.Matplotlib(fig, tight=True, margin=0, sizing_mode="scale_width")
