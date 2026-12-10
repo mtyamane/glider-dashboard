@@ -61,6 +61,7 @@ def make_heatmap(data, variable, start, end, depth_min, depth_max):
     
     # Adds labels
     ax.set_ylabel("Depth (m)")
+    ax.set_xlabel("Time")
     ax.set_title(variable)
     fig.colorbar(points, ax=ax, label=da.attrs.get("units", ""))    # add color scale
     
