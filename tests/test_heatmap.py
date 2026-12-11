@@ -1,10 +1,20 @@
+"""
+- This file contains tests for the heatmap.py module in the figures package.
+The tests are designed to verify the functionality of the make_heatmap() function,
+ensuring it handles various scenarios correctly.
+
+- Our team built a small fake GliderData with 5 GPS fixes (Jan 5, 2025 - Jan 9, 2026) so the tests
+don't need the complicated real glider data. All 4 members used similar fake data but
+slightly different according to the function being tested.
+"""
+
+
 from figures.heatmap import make_heatmap
-from glider_dashboard.glider_data import load_glider, GliderData
+from glider_dashboard.glider_data import GliderData
 
 import pandas as pd
-import panel  as pn
+import panel as pn
 import xarray as xr
-import pytest
 
 
 df = pd.DataFrame({
@@ -35,12 +45,12 @@ def test_heatmap_smoke():
     author:     Danner
     reviewer:   Zoey
     category:   smoke test
-    ---------- Thinkin' space ---------
-    Simple smoke test just to make sure that make_heatmap() actually runs.
+
+    Smoke test to make sure make_heatmap() runs without errors
+    on the fake data.
     """
-    
+    # Checks if make_heatmap() works.
     make_heatmap(test_data, test_variable, test_start, test_last, test_depth_min, test_depth_max)
-    return
 
 
 def test_heatmap_oneshot():
@@ -48,10 +58,9 @@ def test_heatmap_oneshot():
     author:     Danner
     reviewer:   Zoey
     category:   one-shot test
-    ---------- Thinkin' space ---------
-    Checking for a specific output from make_heatmap().
-    Output is going to be the heatmap that we see on the dashboard. 
-    But I need to make sure that the test sees that one is produced. 
+
+    One-shot test to make sure make_heatmap() returns a Matplotlib plot
+    and that the plot's title is the variable we asked for ("salinity").
     """
     # Stores plot in variable 'result'.
     result = make_heatmap(test_data, test_variable, test_start, test_last, test_depth_min, test_depth_max)
@@ -59,24 +68,26 @@ def test_heatmap_oneshot():
     # Checks if 'result' is a Matplotlib pane.
     assert isinstance(result, pn.pane.Matplotlib)
 
+    # Checks if the right variable was plotted.
+    assert result.object.axes[0].get_title() == "salinity"
+
 
 def test_heatmap_time_edge():
     """
     author:     Danner
     reviewer:   Zoey
     category:   edge test
-    ---------- Thinkin' space ---------
-    Testing what happens if the time range input is out of range, i.e. end is before start.
-    Check that the make_heatmap() function resolves that.
-    Should return the placeholder with a message naming the empty time range.
+
+    Edge test to make sure make_heatmap() returns the "No Time Data"
+    placeholder, instead of crashing, when the end time is before the start time.
     """
-    # Swapped the positions of test_start and test_last to see if it still runs. Update: it does, but plot is empty. 
+    # Swapped test_start and test_last so end is before the start dates. Should return the "No Time Data" placeholder.
     result = make_heatmap(test_data, test_variable, test_last, test_start, test_depth_min, test_depth_max)
     
     # Checks if 'result' is a Markdown
     assert isinstance(result, pn.pane.Markdown)
     
-    # Checks if the error message contains the text "No Data"
+    # Checks if the error message contains the text "No Time Data"
     assert "No Time Data" in result.object
 
 
@@ -85,18 +96,17 @@ def test_heatmap_depth_edge():
     author:     Danner
     reviewer:   Zoey
     category:   edge test
-    ---------- Thinkin' space ---------
-    Testing what happens if the depth range input is out of range, i.e. depth_max is smaller than the depth_min.
-    Check that the make_heatmap() function resolves that.
-    Should return the placeholder with a message naming the empty depth range.
+
+    Edge test to make sure make_heatmap() returns the "No Depth Data"
+    placeholder, instead of crashing, when depth_max is smaller than depth_min.
     """
-    # Swapped the positions of test_depth_min and test_depth_max to see if it still runs. Update: it does, but plot empty. 
+    # Swapped the test_depth_min and test_depth_max so the depth_max is smaller than the depth_min. Should return the "No Depth Data" placeholder. 
     result = make_heatmap(test_data, test_variable, test_start, test_last, test_depth_max, test_depth_min)
     
     # Checks if 'result' is a Markdown
     assert isinstance(result, pn.pane.Markdown)
     
-    # Checks if the error message contains the text "No Data"
+    # Checks if the error message contains the text "No Depth Data"
     assert "No Depth Data" in result.object
 
 
@@ -117,10 +127,11 @@ def test_heatmap_pattern():
     author:     Danner
     reviewer:   Zoey
     category:   pattern test
-    ---------- Thinkin' space ---------
-    Runs the one-shot test multiple times through a range of values. 
-    """    
-    
+
+    Pattern test that simulates moving the dashboard's time and depth sliders.
+    For each setting, it makes sure the plot has one dot per measurement in
+    range and has the right axis labels.
+    """
     # Loop through each test slider iterations in 'test_cases'
     for row in test_cases:
         start, end, depth_min, depth_max = row      # splits row into four named values
