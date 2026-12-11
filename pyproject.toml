@@ -38,3 +38,4 @@ Issues = "https://github.com/mtyamane/glider-dashboard/issues"
 
 [tool.pytest.ini_options]
 pythonpath = ["src/glider_dashboard"]
+testpaths = ["tests"]
