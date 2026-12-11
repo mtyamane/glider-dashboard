@@ -46,7 +46,7 @@ def test_input_box_smoke():
     make_depth_input_box(depth_slider)
 
 
-def test_input_box_oneshot():
+def test_input_box_depth_oneshot():
     """
     author: zslPID
     reviewer: mtyamane
@@ -59,6 +59,21 @@ def test_input_box_oneshot():
     depth_box.high_box.value = test_depth_max
     depth_box.apply()
     assert depth_slider.value_throttled == (test_depth_min, test_depth_max)
+
+
+def test_input_box_time_oneshot():
+    """
+    author: zslPID
+    reviewer: mtyamane
+    category: one-shot test
+    One shot test that Apply moves the time slider to exactly test_start and test_last.
+    """
+    time_slider = make_time_slider(test_data)
+    time_box = make_time_input_box(time_slider)
+    time_box.low_box.value = test_start
+    time_box.high_box.value = test_last
+    time_box.apply()
+    assert time_slider.value_throttled == (test_start, test_last)
 
 
 def test_input_box_pattern():
@@ -83,3 +98,15 @@ def test_input_box_timerange_edge():
 
     with pytest.raises(ValueError, match="Start time must be earlier than end time"):
         check_time_range(test_last, test_start)
+
+
+def test_input_box_depthrange_edge():
+    """
+    author: zslPID
+    reviewer: mtyamane
+    category: edge test
+    Edge test to make sure a ValueError is raised when the min depth is deeper than the max depth.
+    """
+
+    with pytest.raises(ValueError, match="Min depth must be shallower than max depth"):
+        check_depth_range(test_depth_max, test_depth_min)
