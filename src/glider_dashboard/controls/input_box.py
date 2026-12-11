@@ -13,7 +13,14 @@ import param
 
 
 def check_time_range(start, end):
-    """Return (start, end), or raise ValueError if a time is empty or out of order."""
+    """Checking the input of the Time_input box is valid.
+
+    Input: start -> the input of the start time.
+            end -> the input of the end time.
+
+    Output: Pass the time if valid or rasing Error message to crossbonding error.
+
+    """
     if start is None:
         raise ValueError("Please choose a start time.")
     if end is None:
@@ -24,7 +31,7 @@ def check_time_range(start, end):
 
 
 def check_depth_range(min_depth, max_depth):
-    """Return (min, max), or raise ValueError if a depth is empty or out of order."""
+    """Checking the input of the depth inputbox is valid."""
     if min_depth is None or max_depth is None:
         raise ValueError("Please enter both a min and a max depth.")
     if min_depth >= max_depth:
@@ -87,6 +94,7 @@ def make_time_input_box(time_slider):
         "military_time": True,
     }
     start_box = pn.widgets.DatetimePicker(name="Start time (UTC)", **settings)
+    # TODO: Look into formatting the "End time (UTC)" input box calendar nicely in the sidebar
     end_box = pn.widgets.DatetimePicker(name="End time (UTC)", **settings)
     return RangeInputBox(time_slider, start_box, end_box, check_time_range)
 
@@ -94,6 +102,7 @@ def make_time_input_box(time_slider):
 def make_depth_input_box(depth_slider):
     """Min and max depth number boxes (meters) for the depth slider."""
     settings = {"start": depth_slider.start, "end": depth_slider.end}
+    # TODO: Look into formatting cleaner floats in the depth input boxes
     min_box = pn.widgets.FloatInput(name="Min depth (m)", **settings)
     max_box = pn.widgets.FloatInput(name="Max depth (m)", **settings)
     return RangeInputBox(depth_slider, min_box, max_box, check_depth_range)
