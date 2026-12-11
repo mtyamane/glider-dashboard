@@ -38,8 +38,13 @@ Issues = "https://github.com/mtyamane/glider-dashboard/issues"
 
 [tool.pytest.ini_options]
 <<<<<<< HEAD
+<<<<<<< HEAD
 pythonpath = ["src/glider_dashboard"]
 =======
 pythonpath = ["src/glider_dashboard"]
 testpaths = ["tests"]
 >>>>>>> 8e18cfa (Add heatmap tests)
+=======
+pythonpath = ["src/glider_dashboard"]
+testpaths = ["tests"]
+>>>>>>> refs/remotes/origin/dannerjsp_Hw3_Tests
