@@ -7,8 +7,8 @@ don't need the complicated real glider data. All 4 members used similar fake dat
 slightly different according to the function being tested.
 """
 
-from figures.map import make_map, gps_fixes, to_web_mercator
-from glider_data import load_glider, GliderData
+from figures.map import make_map, gps_fixes
+from glider_data import GliderData
 
 import pandas as pd
 import xarray as xr
@@ -60,6 +60,7 @@ def test_map_oneshot():
     assert actual.lat.tolist() == [29, 20, 32]
     assert actual.lon.tolist() == [12, 16, 14]
     assert actual.time.astype(str).tolist() == ["2025-01-06", "2025-01-07", "2025-01-08"]
+    assert list(actual.columns) == ["time", "lat", "lon"]
 
 def test_map_edge_gps_fixes_bad_positions():
     """
@@ -72,9 +73,9 @@ def test_map_edge_gps_fixes_bad_positions():
 
     bad_df = pd.DataFrame ({ 
 
-        "m_gps_lat": [31, np.nan, 200, 32, -95],  
-        "m_gps_lon": [10, 12, 16, -190, 20],
-        "time": pd.to_datetime(["2025-01-05", "2025-01-06", "2025-01-07", "2025-01-08", "2025-01-09"]),
+        "m_gps_lat": [31, np.nan, 200, 32, -95, 30, 34],
+        "m_gps_lon": [10, 12, 16, -190, 20, 200, np.nan],
+        "time": pd.to_datetime(["2025-01-05", "2025-01-06", "2025-01-07", "2025-01-08", "2025-01-09", "2025-01-10", "2025-01-11"]),
     })
 
     bad_eng = xr.Dataset.from_dataframe(bad_df.set_index("time"))
@@ -88,12 +89,12 @@ def test_map_edge_gps_fixes_bad_positions():
     assert result.lon.tolist() == [10]
     return
 
-def test_map_edge_gps_fixes_epmty_window():
+def test_map_edge_gps_fixes_empty_window():
     """
     Author: ZoljargalZoey
     Reviewer: dannerjsp
     Category: Edge test
-    Edge test checking if gps_fixes returns an empty DataGrame with the columns "time", "lat, and "lon",
+    Edge test checking if gps_fixes returns an empty DataFrame with the columns "time", "lat, and "lon",
     not an error, when no fixes fall within the time window.
     """
 
