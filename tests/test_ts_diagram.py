@@ -36,6 +36,12 @@ def checks_ts_diagram(result, reference_df):
     assert [d.name for d in result.kdims] == ['salinity']
     assert 'sci_water_temp' in [d.name for d in result.vdims]
     assert 'depth' in [d.name for d in result.vdims]  # color gets added to vdims; plot is colored by depth
+
+    # check axis labels
+    opts = hv.Store.lookup_options("bokeh", result, "plot").kwargs
+    assert opts["xlabel"] == "Salinity (PSU)"
+    assert opts["ylabel"] == "Temperature (°C)"
+
     return
 
 """
