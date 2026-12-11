@@ -76,7 +76,7 @@ def test_input_box_time_oneshot():
     assert time_slider.value_throttled == (test_start, test_last)
 
 
-def test_input_box_pattern():
+def test_input_box_depth_pattern():
     """
     author: zslPID
     reviewer: mtyamane
@@ -86,6 +86,18 @@ def test_input_box_pattern():
     for min_depth in range(0, 340, 10):
         max_depth = min_depth + 10
         assert check_depth_range(min_depth, max_depth) == (min_depth, max_depth)
+
+
+def test_input_box_time_pattern():
+    """
+    author: zslPID
+    reviewer: mtyamane
+    category: pattern test
+    Pattern test: any start time with an end 1 day later is valid, so it is returned unchanged.
+    """
+    for start_time in pd.date_range("2025-01-05", "2026-01-08"):
+        end_time = start_time + pd.Timedelta(days=1)
+        assert check_time_range(start_time, end_time) == (start_time, end_time)
 
 
 def test_input_box_timerange_edge():
