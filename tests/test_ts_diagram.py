@@ -1,55 +1,73 @@
 from glider_dashboard.figures.ts_diagram import make_ts_diagram
 from glider_dashboard.glider_data import load_glider, GliderData
+from glider_dashboard.figures.placeholder import placeholder
 
+import numpy as np
 import pandas as pd
 import xarray as xr
+import panel as pn
 import pytest
+import holoviews as hv
 
 """
-data = load_glider(DATA_DIR, start=DEPLOY_START)
-sci = data.window(start, end).sci
-df = sci[["salinity", "sci_water_temp"]].to_dataframe().dropna()
-df = df[(df.depth >= depth_min) & (df.depth <= depth_max)]
-
-df = pd.DataFrame({
-    "m_gps_lat": [31, 29, 20, 32, 33],
-    "m_gps_lon": [10, 12, 16, 14, 20],
-    "time": pd.to_datetime(["2025-01-05", "2026-01-06", "2026-01-07","2026-01-08", "2026-01-09"]).tolist(),
-    "depth": [12, 10, 13, 14, 15],
-})
-
-test_eng = xr.Dataset.from_dataframe(df.set_index("time")).set_coords("depth")
-test_sci = xr.Dataset(coords={"time": test_eng.time})  # empty, not needed for map
-test_data = GliderData(eng=test_eng, sci=test_sci, glider='test')
-
-test_start = pd.to_datetime("2026-01-06")
-test_last = pd.to_datetime("2026-01-08")
+Helper functions
 """
+def build_data(df):
+    """Builds a GliderData object from a pandas dataframe"""
+    test_sci = xr.Dataset.from_dataframe(df.set_index("time")).set_coords("depth")
+    test_eng = xr.Dataset(coords={"time": test_sci.time})  # empty, not needed for ts-diagram
+    return GliderData(eng=test_eng, sci=test_sci, glider='test')
 
+def checks_ts_diagram(result, reference_df):
+    """Checks ts_diagram data against a reference dataframe."""
+    if reference_df.empty:
+        # if no data in range
+        assert isinstance(result, pn.pane.Markdown)
+        assert "No CTD samples in this time window and depth range." in result.object
+        return
 
-df = pd.DataFrame({
-    "salinity": [31, 29, 20, 32, 33],
-    "sci_water_temp": [10, 12, 16, 14, 20],
-    "time": pd.to_datetime(["2025-01-05", "2026-01-06", "2026-01-07","2026-01-08", "2026-01-09"]).tolist(),
-    "depth": [12, 10, 13, 14, 15],
+    # check that scatterplot is built
+    assert isinstance(result, hv.Scatter)
+
+    # check that data used in scatterplot is correct (equivalent to reference df)
+    pd.testing.assert_frame_equal(result.data, reference_df, rtol=1e-5, atol=1e-8, check_like=True) # checks data used in plot
+
+    # check the correct columns in the df are used (k: x-axis, v: y-axis and color)
+    assert [d.name for d in result.kdims] == ['salinity']
+    assert 'sci_water_temp' in [d.name for d in result.vdims]
+    assert 'depth' in [d.name for d in result.vdims]  # color gets added to vdims; plot is colored by depth
+    return
+
+"""
+Build testing dataset and parameters
+"""
+test_df = pd.DataFrame({
+    "salinity": [31., 29., 20., 32., 33.],
+    "sci_water_temp": [10., 12., 16., 14., 20.],
+    "time": pd.to_datetime(["2025-01-05", "2025-01-06", "2025-01-07","2025-01-08", "2025-01-09"]).tolist(),
+    "depth": [10., 1., 13., 3., 15.],
 })
 
-test_sci = xr.Dataset.from_dataframe(df.set_index("time")).set_coords("depth")
-test_eng = xr.Dataset(coords={"time": test_sci.time})  # empty, not needed for ts-diagram
+test_data = build_data(test_df)
 
-test_data = GliderData(eng=test_eng, sci=test_sci, glider='test')
+# time subset
+test_start = pd.to_datetime("2025-01-05")
+test_last = pd.to_datetime("2025-01-09")
 
-test_start = pd.to_datetime("2026-01-06")
-test_last = pd.to_datetime("2026-01-08")
-
+# full depth range (past available depth range)
 test_depth_min = 0
-test_depth_max = 320
+test_depth_max = 15
 
-def test_ts_diagram_runs():
+"""
+Tests
+"""
+def test_ts_diagram_smoke():
     """
     author: mtyamane
     reviewer: zslPID
     category: smoke test
+
+    Smoke test to see if ts_diagram runs with a time subset (filters data by time)
     """
     make_ts_diagram(test_data, test_start, test_last, test_depth_min, test_depth_max)
     return
@@ -59,23 +77,70 @@ def test_ts_diagram_oneshot():
     author: mtyamane
     reviewer: zslPID
     category: one-shot test
+
+    One-shot test to see if ts_diagram subsets and plots correctly
     """
-    pass
+    result = make_ts_diagram(test_data, test_start, test_last, test_depth_min, test_depth_max)
+    reference = test_df.copy()
+
+    # verify plot is correct by testing data
+    checks_ts_diagram(result, reference)
+    return
 
 def test_ts_diagram_pattern():
     """
     author: mtyamane
     reviewer: zslPID
     category: pattern test
-    justification: some well thought out justification
+    
+    Check ts_diagram works over a range of dates and depths
     """
-    pass
+    test_dates = pd.date_range(start="2025-01-05", end="2025-01-09", freq='12h') # every 6 hrs in full range
+    test_depths = np.linspace(0., 15., 10)
+
+    # keep last date and last depth constant (as if only the left sliders are moving)
+
+    for first_date in test_dates:
+        # filter dates
+        date_filtered = test_df[
+            (test_df["time"] >= first_date) & (test_df["time"] <= test_last)
+        ]
+        for first_depth in test_depths:
+            # use function and get plot
+            result = make_ts_diagram(test_data, first_date, test_last, first_depth, test_depth_max)
+
+            # filter depths
+            date_depth_filtered =  date_filtered[
+                (date_filtered["depth"] >= first_depth) & (date_filtered["depth"] <= test_depth_max)
+            ].reset_index(drop=True)
+
+            # compare plot to reference data
+            checks_ts_diagram(result, date_depth_filtered)
+    return
+
 
 def test_ts_diagram_edge():
     """
     author: mtyamane
     reviewer: zslPID
     category: edge test
-    """
-    pass  # See how it's different from the original that I had?
 
+    Tests that ts_diagram checks for valid parameters
+    """
+    # check if ts_diagram returns placeholder when no data's available
+    test_nodata_start = test_data.last_time + pd.Timedelta(days=1)
+    test_nodata_last = test_nodata_start + pd.Timedelta(days=1)
+    result = make_ts_diagram(test_data, test_nodata_start, test_nodata_last, test_depth_min, test_depth_max)
+    assert isinstance(result, pn.pane.Markdown)
+    assert "No CTD samples in this time window and depth range." in result.object
+
+    # check if ts_diagram returns placeholder when date range is invalid
+    result = make_ts_diagram(test_data, test_last, test_start, test_depth_min, test_depth_max)
+    assert isinstance(result, pn.pane.Markdown)
+    assert "Start datetime must be before end datetime." in result.object
+
+    # check if ts_diagram returns placeholder when depth range is invalid
+    result = make_ts_diagram(test_data, test_start, test_last, test_depth_max, test_depth_min)
+    assert isinstance(result, pn.pane.Markdown)
+    assert "Start depth must be shallower than end depth." in result.object
+    return

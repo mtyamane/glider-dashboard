@@ -17,8 +17,31 @@ from figures.placeholder import placeholder    # noqa: E402
 from matplotlib.figure import Figure           # noqa: E402
 import hvplot.pandas                           # noqa: E402
 
+def valid_data(data, start, end, depth_min, depth_max):
+    """Basic input quality control."""
+    # start before end
+    results = ''
+    if start > end:
+        results+="Start datetime must be before end datetime.\n"
+
+    temp_df = data.sci.to_dataframe().dropna()
+
+    vars = ['salinity', 'sci_water_temp']
+    missing = [k for k in vars if k not in temp_df.columns]
+    if missing:
+        results+=f"Missing key(s): {missing}\n"
+
+    if depth_min > depth_max:
+        results+="Start depth must be shallower than end depth.\n"
+
+    return results
+
 def make_ts_diagram(data, start, end, depth_min, depth_max):
     """Temperature against salinity for every CTD sample, coloured by depth."""
+    qc = valid_data(data, start, end, depth_min, depth_max)
+    if qc != '':
+        return placeholder("T–S diagram", qc, height=460)
+    
     sci = data.window(start, end).sci
     df = sci[["salinity", "sci_water_temp"]].to_dataframe().dropna()
     df = df[(df.depth >= depth_min) & (df.depth <= depth_max)]
@@ -34,7 +57,6 @@ def make_ts_diagram(data, start, end, depth_min, depth_max):
     cbar = fig.colorbar(scat, ax=ax)
     cbar.ax.invert_yaxis()
     cbar.set_label("Depth (m)", rotation=270, labelpad=15)
-
 
     ax.set_xlabel('Salinity (PSU)')
     ax.set_ylabel('Temperature (°C)')
