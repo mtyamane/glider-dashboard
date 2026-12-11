@@ -19,18 +19,19 @@ import hvplot.pandas                           # noqa: E402
 
 def valid_data(data, start, end, depth_min, depth_max):
     """Basic input quality control."""
-    # start before end
+    # start time before end time
     results = ''
     if start > end:
         results+="Start datetime must be before end datetime.\n"
 
+    # required variables are present
     temp_df = data.sci.to_dataframe().dropna()
-
     vars = ['salinity', 'sci_water_temp']
     missing = [k for k in vars if k not in temp_df.columns]
     if missing:
         results+=f"Missing key(s): {missing}\n"
 
+    # first depth shallower than last depth
     if depth_min > depth_max:
         results+="Start depth must be shallower than end depth.\n"
 
