@@ -1,4 +1,4 @@
-# Design guidelines and rationale
+# Design Guidelines and Rationale
 
 To edit the use case stickies (if you have access): <https://canva.link/9vsuf0l6qaza3bk>
 
