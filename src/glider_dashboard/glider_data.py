@@ -36,6 +36,10 @@ class GliderData:
         return GliderData(self.eng.sel(time=slice(start, end)),
                           self.sci.sel(time=slice(start, end)), self.glider, self.start_time, self.last_time)
 
+    def get(self, name):
+        """One variable by its data name, from whichever dataset holds it."""
+        return self.sci[name] if name in self.sci else self.eng[name]
+
 
 def load_glider(data_dir, start=None, end=None):
     """Read every non-empty .sbd/.tbd file under data_dir (cache files in data_dir/cache)."""

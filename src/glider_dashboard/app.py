@@ -20,7 +20,8 @@ from matplotlib.pyplot import title
 import panel as pn
 
 from controls.sliders import make_depth_slider, make_time_slider
-from controls.variables import heatmap_variables, make_variable_picker, timeseries_variables
+from controls.variables import (ECHOGRAM, TS_DIAGRAM, make_engineering_picker, make_profile_picker,
+                                make_science_picker, plot_type)
 from figures.heatmap import make_heatmap
 from figures.map import make_map
 from figures.timeseries import make_timeseries
@@ -68,7 +69,9 @@ time_slider = make_time_slider(data)
 depth_slider = make_depth_slider(data)
 time_box = make_time_input_box(time_slider) 
 depth_box = make_depth_input_box(depth_slider)
-variable_picker = make_variable_picker()
+science_picker = make_science_picker(data)
+engineering_picker = make_engineering_picker(data)
+
 
 # value_throttled changes only when you let go of a slider
 time_window = time_slider.param.value_throttled
@@ -87,27 +90,27 @@ def map_area(time_window):
     return cached_map(start, end)
 
 
-def timeseries_area(selected, time_window):
-    start, end = time_window
-    variables = timeseries_variables(selected)
-    if not variables:
-        return pn.pane.Markdown("*Pick an engineering variable (e.g. battery) to show a time series.*")
-    return pn.Column(*[cached_timeseries(v, start, end) for v in variables])
+def figure_for(variable, start, end, depth_min, depth_max):
+    """The right figure for one variable: science defaults to heatmap, engineering to time series,
+    unless controls/variables.py lists an exception."""
+    if plot_type(variable, data) == "heatmap":
+        return cached_heatmap(variable, start, end, depth_min, depth_max)
+    return cached_timeseries(variable, start, end)
 
 
-def heatmap_area(selected, time_window, depth_range):
+def variables_area(chosen, time_window, depth_range):
+    """One figure per variable chosen in a picker (Science or Engineering), in the order picked."""
     start, end = time_window
     depth_min, depth_max = depth_range
-    variables = heatmap_variables(selected)
-    if not variables:
-        return pn.pane.Markdown("*Pick a water-column variable (e.g. temperature) to show a heatmap.*")
-    return pn.Column(*[cached_heatmap(v, start, end, depth_min, depth_max) for v in variables])
-
+    if not chosen:
+        return pn.pane.Markdown("*Pick a variable in the sidebar.*")
+    return pn.Column(*[figure_for(variable, start, end, depth_min, depth_max) for variable in chosen])
 
 def ts_diagram_area(time_window, depth_range):
     start, end = time_window
     depth_min, depth_max = depth_range
     return cached_ts_diagram(start, end, depth_min, depth_max)
+
 
 """
 LAYOUT
@@ -137,7 +140,8 @@ sidebar_col = pn.Column(
     time_box,
     depth_slider,
     depth_box,
-    variable_picker,
+    science_picker,
+    engineering_picker,
     sizing_mode="stretch_width",
 )
 
@@ -154,12 +158,13 @@ dashboard = pn.template.FastListTemplate(
             pn.Column("## T-S Diagram",
                       pn.bind(ts_diagram_area, time_window, depth_range))
         ),
-        pn.Row(
-            pn.Column("## Science",
-                      pn.bind(heatmap_area, variable_picker, time_window, depth_range)),
-            pn.Column("## Engineering",
-                      pn.bind(timeseries_area, variable_picker, time_window)),
-        ),
+        pn.Column("## Time-Series",
+            pn.Row(
+                pn.Column("### Science",
+                        pn.bind(variables_area, science_picker, time_window, depth_range)),
+                pn.Column("### Engineering",
+                        pn.bind(variables_area, engineering_picker, time_window, depth_range)),
+            )),
     ],
 )
 dashboard.servable()
