@@ -22,6 +22,7 @@ import xarray as xr
 logging.getLogger("dbdreader").setLevel(logging.ERROR)   # missing-sensor warnings are normal
 
 MAX_DEPTH_GAP = pd.Timedelta("2min")   # m_depth is logged every ~20 s underwater
+DIVE_GAP = pd.Timedelta("10min")       # science samples are ~9 s apart within a dive, hours between dives
 
 @dataclass
 class GliderData:
@@ -39,6 +40,27 @@ class GliderData:
     def get(self, name):
         """One variable by its data name, from whichever dataset holds it."""
         return self.sci[name] if name in self.sci else self.eng[name]
+
+    def dives(self):
+        """Every science profile, as a DataFrame with columns "start" and "end".
+
+        Profiles are runs of science samples with a depth; a gap of more than
+        DIVE_GAP between samples starts a new one.
+        """
+        t = self.sci.time.where(self.sci.depth.notnull(), drop=True).values
+        if t.size == 0:
+            return pd.DataFrame({"start": pd.to_datetime([]), "end": pd.to_datetime([])})
+        breaks = np.where(np.diff(t) > np.timedelta64(DIVE_GAP))[0]
+        return pd.DataFrame({"start": t[np.r_[0, breaks + 1]], "end": t[np.r_[breaks, t.size - 1]]})
+
+    def latest_dive(self, end=None):
+        """(start, end) times of the last complete science profile that finished by `end`, or None."""
+        dives = self.dives()
+        if end is not None:
+            dives = dives[dives.end <= pd.Timestamp(end)]
+        if dives.empty:
+            return None
+        return dives.start.iloc[-1], dives.end.iloc[-1]
 
 
 def load_glider(data_dir, start=None, end=None):

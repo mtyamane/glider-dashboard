@@ -20,12 +20,13 @@ from matplotlib.pyplot import title
 import panel as pn
 
 from controls.sliders import make_depth_slider, make_time_slider
-from controls.variables import (ECHOGRAM, TS_DIAGRAM, make_engineering_picker, make_profile_picker,
+from controls.variables import (make_engineering_picker, make_profile_picker,
                                 make_science_picker, plot_type)
 from figures.heatmap import make_heatmap
 from figures.map import make_map
 from figures.timeseries import make_timeseries
 from figures.ts_diagram import make_ts_diagram
+from figures.vertical_profile import make_profile
 from glider_data import load_glider
 from controls.input_box import make_depth_input_box, make_time_input_box
 
@@ -59,6 +60,10 @@ def cached_map(start, end):
 def cached_ts_diagram(start, end, depth_min, depth_max):
     return make_ts_diagram(data, start, end, depth_min, depth_max)
 
+@pn.cache(max_items=200)                      # forget the oldest once 200 are stored
+def cached_profile(variable, dive_start, dive_end, depth_min, depth_max):
+    return make_profile(data, variable, dive_start, dive_end, depth_min, depth_max)
+
 data = get_data()
 
 
@@ -71,6 +76,7 @@ time_box = make_time_input_box(time_slider)
 depth_box = make_depth_input_box(depth_slider)
 science_picker = make_science_picker(data)
 engineering_picker = make_engineering_picker(data)
+profile_picker = make_profile_picker(data)
 
 
 # value_throttled changes only when you let go of a slider
@@ -111,6 +117,22 @@ def ts_diagram_area(time_window, depth_range):
     depth_min, depth_max = depth_range
     return cached_ts_diagram(start, end, depth_min, depth_max)
 
+def profile_area(chosen, time_window, depth_range):
+    """One profile per chosen variable, for the latest dive in the time window."""
+    start, end = time_window
+    depth_min, depth_max = depth_range
+    dive = data.latest_dive(end)
+    if dive is None or not chosen:
+        return pn.pane.Markdown("*Pick a profile variable in the sidebar.*")
+    dive_start, dive_end = dive
+    figures = []
+    for variable in chosen:
+        figures.append(cached_profile(variable, dive_start, dive_end, depth_min, depth_max))
+    return pn.Column(
+        pn.pane.Markdown(f"**{dive_start:%b %d %H:%M}** to **{dive_end:%b %d %H:%M}** UTC"),
+        pn.GridBox(*figures, ncols=min(len(figures), 3)),
+    )
+
 
 """
 LAYOUT
@@ -140,6 +162,7 @@ sidebar_col = pn.Column(
     time_box,
     depth_slider,
     depth_box,
+    profile_picker,
     science_picker,
     engineering_picker,
     sizing_mode="stretch_width",
@@ -158,13 +181,14 @@ dashboard = pn.template.FastListTemplate(
             pn.Column("## T-S Diagram",
                       pn.bind(ts_diagram_area, time_window, depth_range))
         ),
-        pn.Column("## Time-Series",
-            pn.Row(
-                pn.Column("### Science",
-                        pn.bind(variables_area, science_picker, time_window, depth_range)),
-                pn.Column("### Engineering",
-                        pn.bind(variables_area, engineering_picker, time_window, depth_range)),
-            )),
-    ],
+        pn.Column("## Profiles (latest dive)",
+                  pn.bind(profile_area, profile_picker, time_window, depth_range)),
+        pn.Row(
+            pn.Column("## Science",
+                    pn.bind(variables_area, science_picker, time_window, depth_range)),
+            pn.Column("## Engineering",
+                    pn.bind(variables_area, engineering_picker, time_window, depth_range)),
+        ),
+],
 )
 dashboard.servable()

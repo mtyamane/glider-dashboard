@@ -4,7 +4,7 @@ The variable pickers, and the variables that need a common name, units or a diff
 Defaults:
     Science variables (data.sci)      -> Science picker, drawn as heatmaps
     Engineering variables (data.eng)  -> Engineering picker, drawn as time series
-    Profiles picker                   -> every science heatmap variable, plus "T–S diagram" and "Echogram"
+    Profiles picker                   -> every science heatmap variable
     Names and units                   -> as they are in the glider files
 
 Each entry in the dictionaries below is keyed by the variable's original name in the data:
@@ -20,9 +20,6 @@ Every key is optional. A variable that isn't listed keeps its original name and
 units and uses its group's default plot type.
 """
 import panel as pn
-
-ECHOGRAM = "echogram"      # extra choices in the profile picker that aren't variables
-TS_DIAGRAM = "ts_diagram"
 
 
 # =============================================================================
@@ -59,9 +56,9 @@ ENGINEERING = {
 }
 
 # Starting selections, by original name
-DEFAULT_SCIENCE = ["sci_water_temp", "salinity"]
+DEFAULT_SCIENCE = ["sci_water_temp", "salinity", "sci_rinkoii_do"]
 DEFAULT_ENGINEERING = ["m_battery"]
-DEFAULT_PROFILES = ["sci_water_temp", "sci_rinkoii_do"]
+DEFAULT_PROFILES = ["sci_water_temp", "salinity", "sci_rinkoii_do"]
 
 
 # =============================================================================
@@ -137,7 +134,5 @@ def make_profile_picker(data):
         if plot_type(name, data) == "heatmap":
             names.append(name)
     options = picker_options(names, SCIENCE)
-    options["T–S diagram"] = TS_DIAGRAM
-    options["Echogram"] = ECHOGRAM
     return pn.widgets.MultiChoice(name="Profiles (latest dive)", options=options,
                                   value=DEFAULT_PROFILES)
