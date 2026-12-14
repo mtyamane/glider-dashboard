@@ -1,26 +1,40 @@
-"""
-The variable pickers, and the variables that need a common name, units or a different plot type.
+"""Variable pickers, and the variables that need a name, units or plot type.
 
-Defaults:
+Every variable in the data appears in a picker automatically, with these
+defaults:
+
     Science variables (data.sci)      -> Science picker, drawn as heatmaps
     Engineering variables (data.eng)  -> Engineering picker, drawn as time series
     Profiles picker                   -> every science heatmap variable
     Names and units                   -> as they are in the glider files
 
-Each entry in the dictionaries below is keyed by the variable's original name in the data:
+The ``SCIENCE`` and ``ENGINEERING`` dictionaries list only the variables that
+differ from these defaults. Each entry is keyed by the variable's original
+name in the data::
 
     "original_name": {"name": "Common name", "units": "...", "plot": ..., "cmap": "..."}
 
     name    shown in the pickers and figure titles
     units   tidier than the file's units ("degc" -> "°C")
     plot    only if different from the default: "heatmap" or "timeseries",
-            or None to exclude the variable from the pickers
+            or None to exclude the variable from the pickers (it stays in the data)
     cmap    colour map name for heatmaps, e.g. "cmo.thermal" (cmocean) or "viridis";
             colormap(name) returns it, or DEFAULT_CMAP if the variable has none
 
 Every key is optional. A variable that isn't listed keeps its original name and
-units and uses its group's default plot type.
+units, uses its group's default plot type and gets ``DEFAULT_CMAP``.
+
+Attributes:
+    DEFAULT_CMAP (str): Colour map for variables without a "cmap".
+    SCIENCE (dict): Exceptions for science variables (default: heatmap).
+    ENGINEERING (dict): Exceptions for engineering variables (default: time
+        series).
+    DEFAULT_SCIENCE (list of str): Science variables selected at start-up.
+    DEFAULT_ENGINEERING (list of str): Engineering variables selected at
+        start-up.
+    DEFAULT_PROFILES (list of str): Profile choices selected at start-up.
 """
+import cmocean  # noqa: F401  (registers the "cmo.*" colour map names with Matplotlib; hvPlot accepts them too)
 import panel as pn
 
 # Starting selections, by original name
@@ -71,9 +85,7 @@ ENGINEERING = {
 
 
 
-"""
-Lookups
-"""
+"""Lookups."""
 def entry(name):
     """The dictionary entry for a variable, or {} if it isn't listed."""
     if name in SCIENCE:
@@ -108,11 +120,19 @@ def label(name, data):
     return common_name(name)
 
 
-"""
-Pickers: each shows common names and returns original names
-"""
+"""Pickers: each shows common names and returns original names."""
 def picker_options(names, listed):
-    """{common name: original name}. Variables listed in the dictionary come first, in its order."""
+    """Build a picker's options: common names shown, original names returned.
+
+    Args:
+        names (list of str): Original names of the variables to offer.
+        listed (dict): ``SCIENCE`` or ``ENGINEERING``. Variables listed there
+            come first, in the dictionary's order; the rest follow in the
+            order of ``names``.
+
+    Returns:
+        dict: ``{common name: original name}`` for every name in ``names``.
+    """
     options = {}
     for name in listed:
         if name in names:
@@ -124,6 +144,17 @@ def picker_options(names, listed):
 
 
 def make_science_picker(data):
+    """Create the Science picker.
+
+    Offers every science variable that isn't excluded, whatever its plot type.
+
+    Args:
+        data (GliderData): The glider data, from ``glider_data.load_glider``.
+
+    Returns:
+        panel.widgets.MultiChoice: The picker, starting with
+        ``DEFAULT_SCIENCE``. Its ``value`` is a list of original names.
+    """
     names = []
     for name in data.sci.data_vars:
         if plot_type(name, data) is not None:
@@ -133,6 +164,18 @@ def make_science_picker(data):
 
 
 def make_engineering_picker(data):
+    """Create the Engineering picker.
+
+    Offers every engineering variable that isn't excluded, whatever its plot
+    type.
+
+    Args:
+        data (GliderData): The glider data, from ``glider_data.load_glider``.
+
+    Returns:
+        panel.widgets.MultiChoice: The picker, starting with
+        ``DEFAULT_ENGINEERING``. Its ``value`` is a list of original names.
+    """
     names = []
     for name in data.eng.data_vars:
         if plot_type(name, data) is not None:
@@ -142,6 +185,17 @@ def make_engineering_picker(data):
 
 
 def make_profile_picker(data):
+    """Create the "Profiles (latest dive)" picker.
+
+    Offers every science variable drawn as a heatmap.
+
+    Args:
+        data (GliderData): The glider data, from ``glider_data.load_glider``.
+
+    Returns:
+        panel.widgets.MultiChoice: The picker, starting with
+        ``DEFAULT_PROFILES``. Its ``value`` is a list of original names.
+    """
     names = []
     for name in data.sci.data_vars:
         if plot_type(name, data) == "heatmap":
