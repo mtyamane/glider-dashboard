@@ -5,7 +5,6 @@ Figure functions also use it to show input errors and "no data" messages in
 place of a plot.
 """
 import panel as pn
-
 from figures.constants import PLACEHOLDER_STYLE, SHORT_HEIGHT
 
 

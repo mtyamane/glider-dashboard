@@ -23,10 +23,10 @@ import hvplot.pandas  # noqa: F401  (adds .hvplot to DataFrames)
 import numpy as np
 import pandas as pd
 import panel as pn  # noqa: F401
-
 from controls.variables import label
 from figures.constants import GAP, LINE_COLOR, LINE_WIDTH, SHORT_HEIGHT
 from figures.placeholder import placeholder
+
 
 def break_at_gaps(df, column, gap=GAP):
     """Insert a NaN row before each reading that follows a long gap.

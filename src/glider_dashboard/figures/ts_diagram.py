@@ -12,12 +12,9 @@ Example:
 
         $ python -m figures.ts_diagram.py
 """
-import sys
-from pathlib import Path
 
 import hvplot.pandas  # noqa: F401
 import panel as pn  # noqa: F401
-
 from figures.placeholder import placeholder
 
 

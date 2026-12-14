@@ -13,7 +13,6 @@ Example:
 """
 import pandas as pd
 import panel as pn
-
 from figures.constants import DATA_DIR, DEPLOY_START
 from glider_data import load_glider
 

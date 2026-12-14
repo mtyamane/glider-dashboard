@@ -16,14 +16,11 @@ Example:
 
         $ python -m figures.vertical_profile
 """
-import sys
-from pathlib import Path
 
 import hvplot.pandas  # noqa: F401  (adds .hvplot to DataFrames)
 import panel as pn  # noqa: F401
-
 from controls.variables import common_name, label
-from figures.constants import POINT_SIZE, LINE_COLOR, LINE_WIDTH, TALL_HEIGHT
+from figures.constants import LINE_COLOR, LINE_WIDTH, POINT_SIZE, TALL_HEIGHT
 from figures.placeholder import placeholder
 
 
