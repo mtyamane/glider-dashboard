@@ -73,7 +73,10 @@ testpaths = ["tests"]
 
 [tool.ruff.lint]
 # add on to default ruff rules; require docstrings
-extend-select = ["D"]   # require docstrings
+extend-select = [
+    "D",                # require docstrings
+    "I"                 # require import sorting (older versions of ruff don't automatically do this)
+]   
 ignore = [
     "D104",             # ignore missing docstrings in __init__.py package files
     "D107"              # ignore docstrings in __init__ class methods
