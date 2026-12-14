@@ -1,21 +1,41 @@
-"""
-Show one figure on its own in the browser, without the rest of the dashboard.
+"""Show one figure on its own in the browser, without the rest of the dashboard.
 
-Used by the block at the bottom of each figure file, so you can run, for example:
+The block at the bottom of each figure file uses this module, so a single
+figure can be checked while it is being written.
 
-    python -m figures.heatmap        (from the dashboard folder)
+It loads the data with the same ``DATA_DIR`` and ``DEPLOY_START`` as app.py,
+both from ``figures/constants.py``.
+
+Example:
+    From the dashboard folder::
+
+        $ python -m figures.heatmap
 """
 import pandas as pd
 import panel as pn
-
+from figures.constants import DATA_DIR, DEPLOY_START
 from glider_data import load_glider
-
-DATA_DIR = "data"                     # keep these two the same as in app.py
-DEPLOY_START = "2025-04-17 18:00"
 
 
 def preview(make_figure, title, **arguments):
-    """Load the data, call make_figure(data, **arguments) and open the result in a browser tab."""
+    """Load the data, draw one figure and open it in a browser tab.
+
+    Calls ``make_figure(data, **arguments)`` with the same data the dashboard
+    loads. A ``start`` or ``end`` that is None or missing is replaced with the
+    first or last time in the deployment, matching the dashboard's default
+    time window.
+
+    Args:
+        make_figure (Callable): A figure function such as ``make_heatmap``.
+            Its first argument must be the glider data.
+        title (str): Shown at the top of the preview and in the browser tab.
+        **arguments: The figure function's other arguments, by name, e.g.
+            ``variable="m_battery", start=None, end=None``.
+
+    Returns:
+        None: The figure opens in a new browser tab, served until the
+        command is stopped with Ctrl+C.
+    """
     data = load_glider(DATA_DIR, start=DEPLOY_START)
     # start/end of None mean "the whole deployment", the same as the dashboard's default
     if arguments.get("start") is None:

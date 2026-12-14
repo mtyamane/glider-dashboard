@@ -1,42 +1,46 @@
+"""Vertical profile figure.
+
+One variable against depth for a single dive. The dashboard picks the latest
+dive that finished inside the time window (``data.latest_dive(end)``), so
+moving the end of the time slider steps back through earlier dives. It calls
+``make_profile`` once for each variable selected in the "Profiles (latest dive)"
+picker. Keep the function's name and arguments as they are, because app.py
+calls it as::
+
+    make_profile(data, variable, dive_start, dive_end, depth_min, depth_max)
+
+Sizes and colors come from ``figures/constants.py``.
+
+Example:
+    Preview this figure on its own, from the dashboard folder::
+
+        $ python -m figures.vertical_profile
 """
-PROFILE FIGURE (latest dive)
-============================
-
-Signature (fixed: app.py calls exactly this, so don't rename it or change the arguments):
-
-    make_profile(data, variable, dive_start, dive_end, depth_min, depth_max)  ->  anything Panel can display
-
-    data        GliderData from glider_data.load_glider
-    variable    data name of ONE variable, e.g. "sci_water_temp"
-    dive_start  pandas.Timestamp, start of the dive to plot
-    dive_end    pandas.Timestamp, end of the dive to plot
-    depth_min   float, shallowest depth to show (m)
-    depth_max   float, deepest depth to show (m)
-
-The dashboard picks the latest dive that finished inside the time window
-(data.latest_dive(end)), so moving the end of the time slider steps back
-through earlier dives. It calls this once per variable selected in the
-"Profiles (latest dive)" picker.
-
-Preview on its own, from the dashboard folder:   python -m figures.vertical_profile
-"""
-import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # find the dashboard folder's modules when run directly
 
 import hvplot.pandas  # noqa: F401  (adds .hvplot to DataFrames)
 import panel as pn  # noqa: F401
-
 from controls.variables import common_name, label
+from figures.constants import LINE_COLOR, LINE_WIDTH, POINT_SIZE, TALL_HEIGHT
 from figures.placeholder import placeholder
-
-PROFILE_HEIGHT = 480     # same height as the T–S diagram, which sits in the same row
-LINE_COLOR = "#000000"
 
 
 def valid_inputs(data, variable, depth_min, depth_max):
-    """Basic input quality control: returns a message, or '' if everything is fine."""
+    """Check the inputs before drawing anything.
+
+    Checks that the variable exists in the science or engineering data and
+    that the depth range is in order.
+
+    Args:
+        data (GliderData): The glider data, from ``glider_data.load_glider``.
+        variable (str): Data name of the variable to plot, e.g.
+            "sci_water_temp".
+        depth_min (float): Shallowest depth to show, in meters.
+        depth_max (float): Deepest depth to show, in meters.
+
+    Returns:
+        str: One line per problem found, or an empty string if the inputs
+        are fine.
+    """
     results = ""
     if variable not in data.sci and variable not in data.eng:
         results += f"Missing key: {variable}\n"
@@ -46,10 +50,29 @@ def valid_inputs(data, variable, depth_min, depth_max):
 
 
 def make_profile(data, variable, dive_start, dive_end, depth_min, depth_max):
-    """One variable against depth for a single dive, with the surface at the top."""
+    """Plot one variable against depth for a single dive.
+
+    The line follows the samples in time order (the path the glider took),
+    with a dot at each sample. The surface is at the top and the value axis
+    along the top edge, as is usual for ocean profiles. Invalid inputs, or no
+    values in the depth range, give a placeholder box with a message instead
+    of a plot.
+
+    Args:
+        data (GliderData): The glider data, from ``glider_data.load_glider``.
+        variable (str): Data name of one variable, e.g. "sci_water_temp".
+        dive_start (pandas.Timestamp): Start of the dive to plot.
+        dive_end (pandas.Timestamp): End of the dive to plot.
+        depth_min (float): Shallowest depth to show, in meters.
+        depth_max (float): Deepest depth to show, in meters.
+
+    Returns:
+        holoviews.Overlay or panel.pane.Markdown: The line and dots as one
+        hvPlot plot, or a placeholder box if there is nothing to plot.
+    """
     qc = valid_inputs(data, variable, depth_min, depth_max)
     if qc != "":
-        return placeholder(f"Profile: {common_name(variable)}", qc, height=PROFILE_HEIGHT)
+        return placeholder(f"Profile: {common_name(variable)}", qc, height=TALL_HEIGHT)
 
     dive = data.window(dive_start, dive_end).get(variable)
     df = dive.to_dataframe().dropna(subset=[variable, "depth"])
@@ -58,14 +81,14 @@ def make_profile(data, variable, dive_start, dive_end, depth_min, depth_max):
         return placeholder(f"Profile: {common_name(variable)}",
                            f"No values between {depth_min:g} and {depth_max:g} m on the dive "
                            f"{dive_start:%b %d %H:%M}–{dive_end:%H:%M}.",
-                           height=PROFILE_HEIGHT)
+                           height=TALL_HEIGHT)
 
     df = df.sort_index().reset_index()
     common = {"x": variable, "y": "depth", "flip_yaxis": True,
                   "xlabel": label(variable, data), "ylabel": "Depth (m)",
-                  "height": PROFILE_HEIGHT, "responsive": True}
-    line = df.hvplot.line(color=LINE_COLOR, line_width=1.5, **common)
-    dots = df.hvplot.scatter(color=LINE_COLOR, size=8, hover_cols=["time"], **common)
+                  "height": TALL_HEIGHT, "responsive": True}
+    line = df.hvplot.line(color=LINE_COLOR, line_width=LINE_WIDTH, **common)
+    dots = df.hvplot.scatter(color=LINE_COLOR, size=POINT_SIZE, hover_cols=["time"], **common)
 
     return (line * dots).opts(xaxis="top")
 
