@@ -24,8 +24,9 @@ Preview on its own, from the dashboard folder:   python -m figures.heatmap
 """
 import matplotlib.dates as mdates
 import panel as pn
-from figures.placeholder import placeholder
 from matplotlib.figure import Figure
+
+from figures.placeholder import placeholder
 
 
 def make_heatmap(data, variable, start, end, depth_min, depth_max):

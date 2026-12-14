@@ -31,8 +31,9 @@ import holoviews.plotting.bokeh
 import numpy as np
 import pandas as pd
 import panel as pn
-from figures.placeholder import placeholder
 from holoviews.util.transform import lon_lat_to_easting_northing
+
+from figures.placeholder import placeholder
 
 OCEAN_TILES_URL = (
     "https://server.arcgisonline.com/ArcGIS/rest/services/"

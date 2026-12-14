@@ -27,6 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # find the dashbo
 
 import hvplot.pandas  # noqa: F401  (adds .hvplot to DataFrames)
 import panel as pn  # noqa: F401
+
 from controls.variables import common_name, label
 from figures.placeholder import placeholder
 

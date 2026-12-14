@@ -11,8 +11,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # find the dashboard modules when run directly
 
-import panel as pn    # noqa: F401
 import hvplot.pandas  # noqa: F401
+import panel as pn  # noqa: F401
 
 from figures.placeholder import placeholder
 

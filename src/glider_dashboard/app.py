@@ -20,6 +20,7 @@ Preview one figure:       python -m figures.map     (or .timeseries / .heatmap)
 
 import holoviews as hv
 import panel as pn
+
 from controls.input_box import make_depth_input_box, make_time_input_box
 from controls.sliders import make_depth_slider, make_time_slider
 from controls.variables import (

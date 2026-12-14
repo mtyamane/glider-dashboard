@@ -24,6 +24,7 @@ import hvplot.pandas  # noqa: F401  (adds .hvplot to DataFrames)
 import numpy as np
 import pandas as pd
 import panel as pn  # noqa: F401
+
 from controls.variables import label
 from figures.placeholder import placeholder
 
