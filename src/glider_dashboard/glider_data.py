@@ -33,6 +33,7 @@ from pathlib import Path
 
 import dbdreader
 import gsw
+import netCDF4
 import numpy as np
 import pandas as pd
 import xarray as xr
@@ -268,9 +269,17 @@ def _load_echograms(data_dir, start, end):
         return None
     tables = []
     for path in files:
-        with xr.open_dataset(path) as ds:
-            tables.append(pd.DataFrame({"time": ds.time.values, "depth": ds.depth.values,
-                                        "sv": ds.echogram_sv.values}))
+        with netCDF4.Dataset(path) as nc:
+            seconds = nc["time"]                    # e.g. "seconds since 1990-01-01T00:00:00Z"
+            time = netCDF4.num2date(seconds[:], seconds.units,
+                                    getattr(seconds, "calendar", "standard"),
+                                    only_use_cftime_datetimes=False,
+                                    only_use_python_datetimes=True)
+            tables.append(pd.DataFrame({
+                "time": pd.to_datetime(time).as_unit("ns"),         # same resolution as eng/sci
+                "depth": np.ma.filled(nc["depth"][:], np.nan),      # fill values (-9999.9) -> NaN
+                "sv": np.ma.filled(nc["echogram_sv"][:], np.nan),
+            }))
     df = pd.concat(tables).sort_values("time", kind="stable")    # keep bin order within a ping
     df["bin"] = df.groupby("time").cumcount()
     echo = df.set_index(["time", "bin"]).to_xarray().sel(time=slice(start, end))
