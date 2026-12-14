@@ -72,8 +72,7 @@ pythonpath = ["src/glider_dashboard"]
 testpaths = ["tests"]
 
 [tool.ruff.lint]
-# add on to default ruff rules; require docstrings
-extend-select = ["D"]
+extend-select = ["D"]   # add on to default ruff rules; require docstrings
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"   # enforce Google-style docstrings
