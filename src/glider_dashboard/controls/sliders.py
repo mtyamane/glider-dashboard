@@ -1,10 +1,10 @@
-"""
-Sliders for the dashboard sidebar.
+"""Sliders for the dashboard sidebar.
 
-    time_slider  = make_time_slider(data)    # picks start and end times
-    depth_slider = make_depth_slider(data)   # picks a depth range for the heatmaps
+Example:
+    In app.py::
 
-Both are built from the data so their ranges always match what was loaded.
+        time_slider = make_time_slider(data)     # picks start and end times
+        depth_slider = make_depth_slider(data)   # picks a depth range
 """
 import numpy as np
 import pandas as pd
@@ -12,7 +12,19 @@ import panel as pn
 
 
 def make_time_slider(data):
-    """A slider covering the whole deployment, in one-hour steps."""
+    """Create a time-window slider covering the whole deployment.
+
+    The slider runs from the first engineering record, rounded down to the
+    hour, to the last one, rounded up, in one-hour steps. It starts with the
+    whole deployment selected.
+
+    Args:
+        data (GliderData): The glider data, from ``glider_data.load_glider``.
+
+    Returns:
+        panel.widgets.DatetimeRangeSlider: The slider. Its ``value`` (and
+        ``value_throttled``, once released) is a (start, end) pair of times.
+    """
     first = pd.Timestamp(data.eng.time.values[0]).floor("h")
     last = pd.Timestamp(data.eng.time.values[-1]).ceil("h")
     return pn.widgets.DatetimeRangeSlider(
@@ -23,7 +35,19 @@ def make_time_slider(data):
     )
 
 def make_depth_slider(data):
-    """A slider from the surface to the deepest sample, in 5 m steps."""
+    """Create a depth-range slider from the surface to the deepest sample.
+
+    The deepest science sample is rounded up to the next 10 m. The slider
+    moves in 5 m steps and starts with the full range selected.
+
+    Args:
+        data (GliderData): The glider data, from ``glider_data.load_glider``.
+
+    Returns:
+        panel.widgets.RangeSlider: The slider. Its ``value`` (and
+        ``value_throttled``, once released) is a (shallowest, deepest) pair
+        of depths in meters.
+    """
     deepest = float(np.ceil(data.sci.depth.max() / 10) * 10)
     return pn.widgets.RangeSlider(
         name="Depth (m)",
