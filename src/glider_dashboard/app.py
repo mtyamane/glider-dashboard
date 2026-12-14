@@ -1,8 +1,6 @@
-"""
-Glider dashboard
-=================================
+"""Glider dashboard.
 
-This file only puts the pieces together. The work happens in:
+Compiles the controls and figures together on one page. The work happens in::
 
     figures/map.py               make_map()
     figures/vertical_profile.py  make_profile()
@@ -14,8 +12,28 @@ This file only puts the pieces together. The work happens in:
     controls/variables.py        the three pickers; defaults and exceptions (names, units, plot types)
     glider_data.py               loads the glider files
 
-Run from this folder:     panel serve app.py --dev
-Preview one figure:       python -m figures.map     (or .timeseries / .heatmap)
+Each area of the page stays in place, and a change in the sidebar redraws only
+the figures it affects (see "CONNECT CONTROLS TO FIGURES" below).
+
+Example:
+    From this folder, run the dashboard (``--dev`` reloads it on every save)::
+
+        $ panel serve app.py --dev --show
+
+    or preview one figure on its own (or ``.timeseries`` / ``.heatmap``)::
+
+        $ python -m figures.map
+
+Attributes:
+    DATA_DIR (str): Folder with the sbd/, tbd/ and cache/ folders.
+    DEPLOY_START (str): Deployment start; earlier data (dock tests) is ignored.
+    data (GliderData): The glider data, loaded once per server.
+    FULL_START (pandas.Timestamp): Start of the whole deployment.
+    FULL_END (pandas.Timestamp): End of the whole deployment.
+    science_figures (dict): Science figures on the page, by variable.
+    engineering_figures (dict): Engineering figures on the page, by variable.
+    profile_figures (dict): Profile figures on the page, by variable.
+    shown_profiles (dict): The dive and depth range the profiles show.
 """
 
 import holoviews as hv
@@ -38,15 +56,19 @@ from glider_data import load_glider
 
 pn.extension(sizing_mode="stretch_width")
 
-
-"""
-LOAD DATA
-"""
+"""LOAD DATA."""
 DATA_DIR = "data"                  # folder with sbd/, tbd/ and cache/
 DEPLOY_START = "2025-04-17 18:00"  # ignore dock tests before this time
 
 @pn.cache
 def get_data():
+    """Load the glider files once per server.
+
+    ``@pn.cache`` keeps the result, so every browser tab shares one copy.
+
+    Returns:
+        GliderData: The data from ``DATA_DIR``, starting at ``DEPLOY_START``.
+    """
     return load_glider(DATA_DIR, start=DEPLOY_START)
 
 # Update: 12-13-26
@@ -57,9 +79,8 @@ def get_data():
 data = get_data()
 
 
-"""
-CONTROLS
-"""
+
+"""CONTROLS."""
 time_slider = make_time_slider(data)
 depth_slider = make_depth_slider(data)
 time_box = make_time_input_box(time_slider) 
@@ -70,8 +91,9 @@ profile_picker = make_profile_picker(data)
 
 FULL_START, FULL_END = time_slider.start, time_slider.end    # the whole deployment
 
-"""
-CONNECT CONTROLS TO FIGURES
+
+
+"""DRAWING AREAS AND FUNCTIONS.
 
 Each area is a Column that stays on the page, and each figure sits in its own
 slot (a small Column) inside it. A change only redraws the figures it affects:
@@ -97,28 +119,59 @@ profile_figures = {}
 shown_profiles = {"dive": None, "depth": None}   # which dive and depth range the profiles show
 
 def zoom_with_time_slider(figure):
-    """
-    Let an hvPlot/HoloViews figure follow the time slider by changing its x range.
+    """Let an hvPlot/HoloViews figure follow the time slider by changing its x range.
 
     The figure is drawn once for the whole deployment; moving the slider then only
     moves the x axis, so no data is sent to the browser again.
+
+    Args:
+        figure: A figure from a figure function: an hvPlot/HoloViews plot or
+            a Panel pane such as a placeholder box.
+
+    Returns:
+        holoviews.DynamicMap or the original figure: The plot, linked to the
+        time slider, or the figure unchanged if it isn't an hvPlot/HoloViews
+        plot (e.g. placeholder text).
     """
     if isinstance(figure, (hv.Element, hv.Overlay)):
         return figure.apply.opts(xlim=time_slider.param.value_throttled, framewise=True)
     return figure
 
-
 def draw_variable(variable):
-    """One Science / Engineering figure, drawn with the variable's plot type."""
+    """Draw one Science or Engineering figure, using the variable's plot type.
+
+    Heatmaps are drawn for the current time window and depth range. Time
+    series are drawn for the whole deployment and then follow the time slider
+    (see ``zoom_with_time_slider``).
+
+    Args:
+        variable (str): The variable's original name.
+
+    Returns:
+        A figure Panel can display, from ``make_heatmap`` or
+        ``make_timeseries``.
+    """
     if plot_type(variable, data) == "heatmap":
         start, end = time_slider.value_throttled
         depth_min, depth_max = depth_slider.value_throttled
         return make_heatmap(data, variable, start, end, depth_min, depth_max)
     return zoom_with_time_slider(make_timeseries(data, variable, FULL_START, FULL_END))
 
-
 def show_chosen(area, figures, chosen):
-    """Show one figure per chosen variable, in the order picked, reusing figures already shown."""
+    """Show one figure per chosen variable, in the order picked.
+
+    Figures already on the page are reused; only newly picked variables are
+    drawn, and figures for variables no longer picked are removed.
+
+    Args:
+        area (panel.Column): The area on the page to fill.
+        figures (dict): The area's figures by variable (e.g.
+            ``science_figures``). Updated in place.
+        chosen (list of str): Original names of the picked variables.
+
+    Returns:
+        None: ``area`` and ``figures`` are updated in place.
+    """
     for variable in list(figures):
         if variable not in chosen:
             del figures[variable]
@@ -130,30 +183,53 @@ def show_chosen(area, figures, chosen):
     else:
         area.objects = [pn.pane.Markdown("*Pick a variable in the sidebar.*")]
 
-
 def redraw_heatmaps():
-    """Redraw the heatmaps on screen (they depend on the time window and depth range)."""
+    """Redraw the heatmaps on the page for the current time window and depth range.
+
+    Time series aren't redrawn: they follow the time slider by themselves.
+
+    Returns:
+        None: Each heatmap's slot on the page is updated in place.
+    """
     for figures in (science_figures, engineering_figures):
         for variable, slot in figures.items():
             if plot_type(variable, data) == "heatmap":
                 slot.objects = [draw_variable(variable)]
 
-
 def redraw_map():
+    """Redraw the map for the current time window.
+
+    Returns:
+        None: ``map_area`` is updated in place.
+    """
     start, end = time_slider.value_throttled
     map_area.objects = [make_map(data, start, end)]
 
-
 def draw_profile(variable, dive_start, dive_end, depth_min, depth_max):
+    """Draw one vertical profile for a single dive.
+
+    Args:
+        variable (str): The variable's original name.
+        dive_start (pandas.Timestamp): Start of the dive.
+        dive_end (pandas.Timestamp): End of the dive.
+        depth_min (float): Shallowest depth to show, in metres.
+        depth_max (float): Deepest depth to show, in metres.
+
+    Returns:
+        A figure Panel can display, from ``make_profile``.
+    """
     return make_profile(data, variable, dive_start, dive_end, depth_min, depth_max)
 
-
 def update_profiles():
-    """
-    Show one profile per chosen variable for the latest dive in the time window.
+    """Show one profile per chosen variable for the latest dive in the time window.
 
     Profiles are redrawn only when that dive or the depth range changes; otherwise
-    only newly picked variables are drawn.
+    only newly picked variables are drawn. Reads the profile picker and both
+    sliders.
+
+    Returns:
+        None: ``profile_header``, ``profile_grid``, ``profile_figures`` and
+        ``shown_profiles`` are updated in place.
     """
     chosen = profile_picker.value
     dive = data.latest_dive(time_slider.value_throttled[1])
@@ -178,26 +254,72 @@ def update_profiles():
     profile_grid.objects = [profile_figures[variable] for variable in chosen]
 
 
-# callbacks for the pickers
+
+"""CALLBACKS AND CONNECTIONS."""
 def on_science_change(event):
+    """Update the Science area when the Science picker changes.
+
+    Args:
+        event (param.parameterized.Event): The change; ``event.new`` is the
+            list of picked variables.
+
+    Returns:
+        None
+    """
     show_chosen(science_area, science_figures, event.new)
 
-
 def on_engineering_change(event):
+    """Update the Engineering area when the Engineering picker changes.
+
+    Args:
+        event (param.parameterized.Event): The change; ``event.new`` is the
+            list of picked variables.
+
+    Returns:
+        None
+    """
     show_chosen(engineering_area, engineering_figures, event.new)
 
-
 def on_profile_change(event):
+    """Update the profiles when the profile picker changes.
+
+    Args:
+        event (param.parameterized.Event): The change (unused: the picker is
+            read directly).
+
+    Returns:
+        None
+    """
     update_profiles()
 
 
 def on_time_change(event):
+    """Redraw what depends on the time window: the map, heatmaps and profiles.
+
+    Time series aren't redrawn: they follow the time slider by themselves.
+
+    Args:
+        event (param.parameterized.Event): The change (unused: the slider is
+            read directly).
+
+    Returns:
+        None
+    """
     redraw_map()
     redraw_heatmaps()
     update_profiles()
 
 
 def on_depth_change(event):
+    """Redraw what depends on the depth range: the heatmaps and profiles.
+
+    Args:
+        event (param.parameterized.Event): The change (unused: the slider is
+            read directly).
+
+    Returns:
+        None
+    """
     redraw_heatmaps()
     update_profiles()
 
@@ -221,9 +343,8 @@ depth_max = depth_slider.value_end
 ts_area = make_ts_diagram(data, start, end, depth_min, depth_max)
 
 
-"""
-LAYOUT
-"""
+
+"""LAYOUT."""
 # Based on code from https://examples.holoviz.org/gallery/glaciers/glaciers.html
 description = pn.pane.Markdown("""
 # Blinky (Unit 1151)
@@ -260,6 +381,7 @@ sidebar_col = pn.Column(
 # Build dashboard using FastListTemplate
 dashboard = pn.template.FastListTemplate(
     title="Underwater Glider Data Nexus - Spring 2025 Deployment",
+    sidebar_width=360,
     sidebar=[sidebar_col],
     main=[
         pn.Row(

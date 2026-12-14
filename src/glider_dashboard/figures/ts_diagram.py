@@ -1,15 +1,19 @@
-"""
-T-S DIAGRAM FIGURE
+"""T-S diagram figure.
 
-Signature (fixed: app.py calls exactly this):
-    make_ts_diagram(data, start, end, depth_min, depth_max)  ->  anything Panel can display
+Temperature against salinity, coloured by depth. Keep the function's name and
+arguments as they are, because app.py calls it as::
 
-Preview on its own:   python figures/ts_diagram.py
+    make_ts_diagram(data, start, end, depth_min, depth_max)
+
+Sizes and colors come from ``figures/constants.py``.
+
+Example:
+    Preview this figure on its own::
+
+        $ python -m figures.ts_diagram.py
 """
 import sys
 from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # find the dashboard modules when run directly
 
 import hvplot.pandas  # noqa: F401
 import panel as pn  # noqa: F401
@@ -41,7 +45,7 @@ def make_ts_diagram(data, start, end, depth_min, depth_max):
     """Temperature against salinity for every CTD sample, coloured by depth."""
     qc = valid_data(data, start, end, depth_min, depth_max)
     if qc != '':
-        return placeholder("T–S diagram", qc, height=460)
+        return placeholder("T–S diagram", qc, height=480)
     
     sci = data.window(start, end).sci
     df = sci[["salinity", "sci_water_temp"]].to_dataframe().dropna()
@@ -68,7 +72,7 @@ def make_ts_diagram(data, start, end, depth_min, depth_max):
         xlabel="Salinity (PSU)", ylabel="Temperature (°C)", clabel="Depth (m)",
         title=f"{len(df):,} samples",
         hover_cols=["time", "depth"],  # shown when you hover over a point
-        height=460, responsive=True,
+        height=480, responsive=True,
     )
 
 

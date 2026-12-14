@@ -1,24 +1,23 @@
-"""
-TIME-SERIES FIGURE
-==================
+"""Time-series figure: one variable plotted against time.
 
-Signature (fixed: app.py calls exactly this, so don't rename it or change the arguments):
+The dashboard calls ``make_timeseries`` once for each selected variable whose
+plot type is "timeseries", so each call draws just one variable. Keep the
+function's name and arguments as they are, because app.py calls it as::
 
-    make_timeseries(data, variable, start, end)  ->  anything Panel can display
+    make_timeseries(data, variable, start, end)
 
-    data      GliderData from glider_data.load_glider (use data.eng)
-    variable  data name of ONE engineering variable, e.g. "m_battery"
-    start     pandas.Timestamp, start of the time window
-    end       pandas.Timestamp, end of the time window
+A figure function can return anything Panel can display: an hvPlot/HoloViews
+plot, a Matplotlib figure wrapped in ``pn.pane.Matplotlib(fig, tight=True)``,
+or another Panel pane. For Matplotlib, build figures with
+``matplotlib.figure.Figure()``, not ``plt.subplots()``: pyplot keeps every
+figure in memory inside a running server.
 
-The dashboard calls this once per selected engineering variable, so draw just
-one variable per call.
+Sizes, colors and ``GAP`` come from ``figures/constants.py``.
 
-Return a Matplotlib figure wrapped in pn.pane.Matplotlib(fig, tight=True), an
-hvPlot/HoloViews plot, or any other Panel pane. Use matplotlib.figure.Figure(),
-not plt.subplots(): pyplot keeps every figure in memory inside a running server.
+Example:
+    Preview this figure on its own, from the dashboard folder::
 
-Preview on its own, from the dashboard folder:   python -m figures.timeseries
+        $ python -m figures.timeseries
 """
 import hvplot.pandas  # noqa: F401  (adds .hvplot to DataFrames)
 import numpy as np
@@ -26,17 +25,24 @@ import pandas as pd
 import panel as pn  # noqa: F401
 
 from controls.variables import label
+from figures.constants import GAP, LINE_COLOR, LINE_WIDTH, SHORT_HEIGHT
 from figures.placeholder import placeholder
 
-# Break the line where readings are further apart than this, so outages show as a
-# gap instead of a straight line. Kept longer than the normal time between dives 
-# and surfacings (~3 h), so ordinary dives stay joined.
-GAP = pd.Timedelta("1h")
-
 def break_at_gaps(df, column, gap=GAP):
-    """Insert a NaN row just before each reading that follows a gap longer than `gap`.
+    """Insert a NaN row before each reading that follows a long gap.
 
-    Plotting libraries stop a line at a NaN, so the line breaks there.
+    Plotting libraries stop a line at a NaN, so the line breaks across the
+    gap instead of joining the readings on either side with a straight line.
+
+    Args:
+        df (pandas.DataFrame): Readings indexed by time, in time order.
+        column (str): Name of the column to keep and plot.
+        gap (pandas.Timedelta): Longest spacing between readings that is
+            still joined by the line. Defaults to ``GAP``.
+
+    Returns:
+        pandas.DataFrame: ``df[[column]]`` plus a NaN row one second before
+        each reading that follows a gap longer than ``gap``, sorted by time.
     """
     after_gap = df.index.to_series().diff() > gap
     nan_rows = pd.DataFrame({column: np.nan}, index=df.index[after_gap] - pd.Timedelta("1s"))
@@ -44,7 +50,21 @@ def break_at_gaps(df, column, gap=GAP):
     return pd.concat([df[[column]], nan_rows]).sort_index()
 
 def valid_data(data, variable, start, end):
-    """Basic input quality control."""
+    """Check the inputs before drawing anything.
+
+    Checks that the time window is in order and that the variable exists in
+    the science or engineering data.
+
+    Args:
+        data (GliderData): The glider data, from ``glider_data.load_glider``.
+        variable (str): Data name of the variable to plot, e.g. "m_battery".
+        start (pandas.Timestamp): Start of the time window.
+        end (pandas.Timestamp): End of the time window.
+
+    Returns:
+        str: One line per problem found, or an empty string if the inputs
+        are fine.
+    """
     # start time before end time
     results = ''
     if start > end:
@@ -57,9 +77,27 @@ def valid_data(data, variable, start, end):
     return results
 
 def make_timeseries(data, variable, start, end):
+    """Plot one variable against time.
+
+    The line breaks where readings are more than ``GAP`` apart (see
+    ``break_at_gaps``). Invalid inputs, or a time window with no values,
+    give a placeholder box with a message instead of a plot.
+
+    Args:
+        data (GliderData): The glider data, from ``glider_data.load_glider``.
+        variable (str): Data name of one variable, science or engineering,
+            e.g. "m_battery".
+        start (pandas.Timestamp): Start of the time window.
+        end (pandas.Timestamp): End of the time window.
+
+    Returns:
+        holoviews.Curve or panel.pane.Markdown: An hvPlot line plot titled
+        with the number of samples, or a placeholder box if there is
+        nothing to plot.
+    """
     qc = valid_data(data, variable, start, end)
     if qc != '':
-        return placeholder("Time series", qc, height=460)
+        return placeholder("Time series", qc, height=SHORT_HEIGHT)
     
     dat = data.window(start, end).get(variable)
     # dropna only on the variable: depth is missing at the surface, where many readings are taken
@@ -69,7 +107,7 @@ def make_timeseries(data, variable, start, end):
         return placeholder(
             f"Time series: {label(variable, data)}",
             "No values in the selected time window.",
-            height=300,
+            height=SHORT_HEIGHT,
             )
 
     """ Matplotlib example
@@ -88,11 +126,11 @@ def make_timeseries(data, variable, start, end):
     n_samples = len(df)
     df = break_at_gaps(df, variable)
     return df.reset_index().hvplot.line(
-        x="time", y=variable, color="black", line_width=1,
+        x="time", y=variable, color=LINE_COLOR, line_width=LINE_WIDTH,
         xlabel="Time", ylabel=label(variable, data),    # e.g. "Battery voltage (V)"
         title=f"{n_samples:,} samples",
         hover_cols=["time", variable],  # shown when you hover over a point
-        height=300, responsive=True,
+        height=SHORT_HEIGHT, responsive=True,
     )
 
 
