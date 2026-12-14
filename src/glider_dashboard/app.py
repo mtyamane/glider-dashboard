@@ -1,16 +1,18 @@
 """
-Glider dashboard: Wireframe
+Glider dashboard
 =================================
 
 This file only puts the pieces together. The work happens in:
 
-    figures/map.py          make_map()              <- TODO: build glider track between start and end
-    figures/heatmap.py      make_heatmap()          <- TODO: build heatmap function
-    figures/timeseries.py   make_timeseries()       <- TODO: build time-series function
-    controls/sliders.py     time and depth sliders                      <- TODO: minor tweaks to the sliders
-    controls/variables.py   the variable picker and its variable lists  <- TODO: all available variables
-    controls/profiles.py    profile picker (or slider)                  <- TODO: add a profile picker (or a profile slider)
-    glider_data.py          loads the glider files
+    figures/map.py               make_map()
+    figures/vertical_profile.py  make_profile()
+    figures/ts_diagram.py        make_ts_diagram()
+    figures/heatmap.py           make_heatmap()      one per selected "heatmap" variable
+    figures/timeseries.py        make_timeseries()   one per selected "timeseries" variable
+    controls/sliders.py          time and depth sliders
+    controls/input_box.py        exact time and depth entry boxes
+    controls/variables.py        the three pickers; defaults and exceptions (names, units, plot types)
+    glider_data.py               loads the glider files
 
 Run from this folder:     panel serve app.py --dev
 Preview one figure:       python -m figures.map     (or .timeseries / .heatmap)
