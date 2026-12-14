@@ -58,7 +58,7 @@ notebooks = [
     "jupyterlab",
     "ipykernel",
     "jupyter_bokeh",
-    "netcdf4>=1.6",          # NetCDF output in the notebooks
+    "netcdf4>=1.6",     # NetCDF output in the notebooks
 ]
 
 [tool.setuptools_scm]
@@ -73,7 +73,11 @@ testpaths = ["tests"]
 
 [tool.ruff.lint]
 # add on to default ruff rules; require docstrings
-extend-select = ["D"]
+extend-select = ["D"]   # require docstrings
+ignore = [
+    "D104",             # ignore missing docstrings in __init__.py package files
+    "D107"              # ignore docstrings in __init__ class methods
+]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"   # enforce Google-style docstrings
