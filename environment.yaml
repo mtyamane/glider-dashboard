@@ -6,6 +6,7 @@ dependencies:
   - pytest
   - pyyaml>=5.4.1
   - setuptools_scm>=8.1
+  - ruff
   - sphinx                   # TODO: build for documentation
   
   # data load and processing

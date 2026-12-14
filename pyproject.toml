@@ -1,3 +1,7 @@
+[build-system]
+requires = ["setuptools>=64", "setuptools_scm>=8.1"]
+build-backend = "setuptools.build_meta"
+
 [project]
 
 name = "Glider-Dashboard"
@@ -18,16 +22,43 @@ readme = "README.md"
 requires-python = ">=3.10"
 
 dependencies = [
+    # data load and processing
+    "dbdreader>=0.6.3",      # Slocum binary reader
     "numpy>=1.25",
     "pandas>=2.1",
-    "pytest",
-    "scipy>=1.9",    
+    "xarray>=2024.09",       # needs BinGrouper/TimeResampler
+    "gsw>=3.6",              # TEOS-10 salinity, density, depth
+    "scipy>=1.9",            # not imported by the dashboard at the moment
+
+    # plotting and the dashboard
+    "matplotlib>=3.6",
+    "cmocean>=4.0",          # oceanographic colour maps ("cmo.*" names)
+    "panel>=1.5",
+    "holoviews>=1.19",
+    "hvplot>=0.10",
+    "bokeh>=3.4",
+    "param>=2.1",
 ]
 
 classifiers = [
     "Programming Language :: Python :: 3",
     "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "ruff",
+]
+docs = [
+    "sphinx",
+]
+notebooks = [
+    "jupyterlab",
+    "ipykernel",
+    "jupyter_bokeh",
+    "netcdf4>=1.6",          # NetCDF output in the notebooks
 ]
 
 [tool.setuptools_scm]
