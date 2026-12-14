@@ -17,6 +17,7 @@ Preview one figure:       python -m figures.map     (or .timeseries / .heatmap)
 """
 from matplotlib.pyplot import title
 
+import holoviews as hv
 import panel as pn
 
 from controls.sliders import make_depth_slider, make_time_slider
@@ -44,25 +45,10 @@ DEPLOY_START = "2025-04-17 18:00"  # ignore dock tests before this time
 def get_data():
     return load_glider(DATA_DIR, start=DEPLOY_START)
 
-@pn.cache(max_items=200)                      # forget the oldest once 200 are stored
-def cached_heatmap(variable, start, end, depth_min, depth_max):
-    return make_heatmap(data, variable, start, end, depth_min, depth_max)
-
-@pn.cache(max_items=200)                      # forget the oldest once 200 are stored
-def cached_timeseries(variable, start, end):
-    return make_timeseries(data, variable, start, end)
-
-@pn.cache(max_items=200)                      # forget the oldest once 200 are stored
-def cached_map(start, end):
-    return make_map(data, start, end)
-
-@pn.cache(max_items=200)                      # forget the oldest once 200 are stored
-def cached_ts_diagram(start, end, depth_min, depth_max):
-    return make_ts_diagram(data, start, end, depth_min, depth_max)
-
-@pn.cache(max_items=200)                      # forget the oldest once 200 are stored
-def cached_profile(variable, dive_start, dive_end, depth_min, depth_max):
-    return make_profile(data, variable, dive_start, dive_end, depth_min, depth_max)
+# Update: 12-13-26
+# Figures aren't cached. The slow part is drawing it for the browser.
+# Now we keep figures on the page and redraw only when a change affects them.
+# Matplotlib plots still redraw every point, so these end up taking the most time. 
 
 data = get_data()
 
@@ -78,60 +64,157 @@ science_picker = make_science_picker(data)
 engineering_picker = make_engineering_picker(data)
 profile_picker = make_profile_picker(data)
 
-
-# value_throttled changes only when you let go of a slider
-time_window = time_slider.param.value_throttled
-depth_range = depth_slider.param.value_throttled
-
+FULL_START, FULL_END = time_slider.start, time_slider.end    # the whole deployment
 
 """
 CONNECT CONTROLS TO FIGURES
 
-Panel re-runs each function below whenever a control it's bound to changes.
-The time-series and heatmap areas build one figure per selected variable,
-so picking a variable adds a figure and removing it takes the figure away.
+Each area is a Column that stays on the page, and each figure sits in its own
+slot (a small Column) inside it. A change only redraws the figures it affects:
+
+    pick / remove a variable   draw / remove just that figure
+    time slider                time series zoom (no redraw); map and heatmaps redraw;
+                               profiles redraw only if the latest dive changes
+    depth slider               heatmaps and profiles redraw
+
+Update: 12-13-26
+The sliders are now read with .value_throttled instead of built with it.
 """
-def map_area(time_window):
-    start, end = time_window
-    return cached_map(start, end)
+map_area = pn.Column()
+science_area = pn.Column()
+engineering_area = pn.Column()
+profile_header = pn.pane.Markdown()
+profile_grid = pn.GridBox(ncols=3)
+profile_area = pn.Column(profile_header, profile_grid)
+
+science_figures = {}
+engineering_figures = {}
+profile_figures = {}
+shown_profiles = {"dive": None, "depth": None}   # which dive and depth range the profiles show
+
+def zoom_with_time_slider(figure):
+    """
+    Let an hvPlot/HoloViews figure follow the time slider by changing its x range.
+
+    The figure is drawn once for the whole deployment; moving the slider then only
+    moves the x axis, so no data is sent to the browser again.
+    """
+    if isinstance(figure, (hv.Element, hv.Overlay)):
+        return figure.apply.opts(xlim=time_slider.param.value_throttled, framewise=True)
+    return figure
 
 
-def figure_for(variable, start, end, depth_min, depth_max):
-    """The right figure for one variable: science defaults to heatmap, engineering to time series,
-    unless controls/variables.py lists an exception."""
+def draw_variable(variable):
+    """One Science / Engineering figure, drawn with the variable's plot type."""
     if plot_type(variable, data) == "heatmap":
-        return cached_heatmap(variable, start, end, depth_min, depth_max)
-    return cached_timeseries(variable, start, end)
+        start, end = time_slider.value_throttled
+        depth_min, depth_max = depth_slider.value_throttled
+        return make_heatmap(data, variable, start, end, depth_min, depth_max)
+    return zoom_with_time_slider(make_timeseries(data, variable, FULL_START, FULL_END))
 
 
-def variables_area(chosen, time_window, depth_range):
-    """One figure per variable chosen in a picker (Science or Engineering), in the order picked."""
-    start, end = time_window
-    depth_min, depth_max = depth_range
-    if not chosen:
-        return pn.pane.Markdown("*Pick a variable in the sidebar.*")
-    return pn.Column(*[figure_for(variable, start, end, depth_min, depth_max) for variable in chosen])
-
-def ts_diagram_area(time_window, depth_range):
-    start, end = time_window
-    depth_min, depth_max = depth_range
-    return cached_ts_diagram(start, end, depth_min, depth_max)
-
-def profile_area(chosen, time_window, depth_range):
-    """One profile per chosen variable, for the latest dive in the time window."""
-    start, end = time_window
-    depth_min, depth_max = depth_range
-    dive = data.latest_dive(end)
-    if dive is None or not chosen:
-        return pn.pane.Markdown("*Pick a profile variable in the sidebar.*")
-    dive_start, dive_end = dive
-    figures = []
+def show_chosen(area, figures, chosen):
+    """Show one figure per chosen variable, in the order picked, reusing figures already shown."""
+    for variable in list(figures):
+        if variable not in chosen:
+            del figures[variable]
     for variable in chosen:
-        figures.append(cached_profile(variable, dive_start, dive_end, depth_min, depth_max))
-    return pn.Column(
-        pn.pane.Markdown(f"**{dive_start:%b %d %H:%M}** to **{dive_end:%b %d %H:%M}** UTC"),
-        pn.GridBox(*figures, ncols=min(len(figures), 3)),
-    )
+        if variable not in figures:
+            figures[variable] = pn.Column(draw_variable(variable))     # only new figures are drawn
+    if chosen:
+        area.objects = [figures[variable] for variable in chosen]
+    else:
+        area.objects = [pn.pane.Markdown("*Pick a variable in the sidebar.*")]
+
+
+def redraw_heatmaps():
+    """Redraw the heatmaps on screen (they depend on the time window and depth range)."""
+    for figures in (science_figures, engineering_figures):
+        for variable, slot in figures.items():
+            if plot_type(variable, data) == "heatmap":
+                slot.objects = [draw_variable(variable)]
+
+
+def redraw_map():
+    start, end = time_slider.value_throttled
+    map_area.objects = [make_map(data, start, end)]
+
+
+def draw_profile(variable, dive_start, dive_end, depth_min, depth_max):
+    return make_profile(data, variable, dive_start, dive_end, depth_min, depth_max)
+
+
+def update_profiles():
+    """
+    Show one profile per chosen variable for the latest dive in the time window.
+
+    Profiles are redrawn only when that dive or the depth range changes; otherwise
+    only newly picked variables are drawn.
+    """
+    chosen = profile_picker.value
+    dive = data.latest_dive(time_slider.value_throttled[1])
+    depth = depth_slider.value_throttled
+    if dive is None or not chosen:
+        profile_figures.clear()
+        profile_header.object = "*Pick a profile variable in the sidebar.*"
+        profile_grid.objects = []
+        return
+    if (dive, depth) != (shown_profiles["dive"], shown_profiles["depth"]):
+        profile_figures.clear()                      # a different dive or depth range: redraw all
+        shown_profiles["dive"], shown_profiles["depth"] = dive, depth
+    for variable in list(profile_figures):
+        if variable not in chosen:
+            del profile_figures[variable]
+    dive_start, dive_end = dive
+    for variable in chosen:
+        if variable not in profile_figures:
+            profile_figures[variable] = draw_profile(variable, dive_start, dive_end, *depth)
+    profile_header.object = (f"**{dive_start:%b %d %H:%M}** to **{dive_end:%H:%M}** UTC")
+    profile_grid.ncols = min(len(chosen), 3)
+    profile_grid.objects = [profile_figures[variable] for variable in chosen]
+
+
+# callbacks for the pickers
+def on_science_change(event):
+    show_chosen(science_area, science_figures, event.new)
+
+
+def on_engineering_change(event):
+    show_chosen(engineering_area, engineering_figures, event.new)
+
+
+def on_profile_change(event):
+    update_profiles()
+
+
+def on_time_change(event):
+    redraw_map()
+    redraw_heatmaps()
+    update_profiles()
+
+
+def on_depth_change(event):
+    redraw_heatmaps()
+    update_profiles()
+
+# connect callbacks to the pickers
+science_picker.param.watch(on_science_change, "value")
+engineering_picker.param.watch(on_engineering_change, "value")
+profile_picker.param.watch(on_profile_change, "value")
+time_slider.param.watch(on_time_change, "value_throttled")
+depth_slider.param.watch(on_depth_change, "value_throttled")
+
+# draw everything once for the starting selections
+redraw_map()
+show_chosen(science_area, science_figures, science_picker.value)
+show_chosen(engineering_area, engineering_figures, engineering_picker.value)
+update_profiles()
+
+start  = time_slider.value_start
+end = time_slider.value_end
+depth_min = depth_slider.value_start
+depth_max = depth_slider.value_end
+ts_area = make_ts_diagram(data, start, end, depth_min, depth_max)
 
 
 """
@@ -176,18 +259,13 @@ dashboard = pn.template.FastListTemplate(
     sidebar=[sidebar_col],
     main=[
         pn.Row(
-            pn.Column("## Map",
-                      pn.bind(map_area, time_window)),
-            pn.Column("## T-S Diagram",
-                      pn.bind(ts_diagram_area, time_window, depth_range))
+            pn.Column("## Map", map_area),
+            pn.Column("## T-S Diagram", ts_area)
         ),
-        pn.Column("## Profiles (latest dive)",
-                  pn.bind(profile_area, profile_picker, time_window, depth_range)),
+        pn.Column("## Profiles (latest dive)", profile_area),
         pn.Row(
-            pn.Column("## Science",
-                    pn.bind(variables_area, science_picker, time_window, depth_range)),
-            pn.Column("## Engineering",
-                    pn.bind(variables_area, engineering_picker, time_window, depth_range)),
+            pn.Column("### Science", science_area),
+            pn.Column("### Engineering", engineering_area),
         ),
 ],
 )
