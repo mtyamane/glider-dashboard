@@ -17,22 +17,23 @@ This file only puts the pieces together. The work happens in:
 Run from this folder:     panel serve app.py --dev
 Preview one figure:       python -m figures.map     (or .timeseries / .heatmap)
 """
-from matplotlib.pyplot import title
 
 import holoviews as hv
 import panel as pn
-
+from controls.input_box import make_depth_input_box, make_time_input_box
 from controls.sliders import make_depth_slider, make_time_slider
-from controls.variables import (make_engineering_picker, make_profile_picker,
-                                make_science_picker, plot_type)
+from controls.variables import (
+    make_engineering_picker,
+    make_profile_picker,
+    make_science_picker,
+    plot_type,
+)
 from figures.heatmap import make_heatmap
 from figures.map import make_map
 from figures.timeseries import make_timeseries
 from figures.ts_diagram import make_ts_diagram
 from figures.vertical_profile import make_profile
 from glider_data import load_glider
-from controls.input_box import make_depth_input_box, make_time_input_box
-
 
 pn.extension(sizing_mode="stretch_width")
 
@@ -171,7 +172,7 @@ def update_profiles():
     for variable in chosen:
         if variable not in profile_figures:
             profile_figures[variable] = draw_profile(variable, dive_start, dive_end, *depth)
-    profile_header.object = (f"**{dive_start:%b %d %H:%M}** to **{dive_end:%H:%M}** UTC")
+    profile_header.object = (f"## Profiles (latest dive): `{dive_start:%b %d %H:%M}` to `{dive_end:%b %d %H:%M}` UTC")
     profile_grid.ncols = min(len(chosen), 3)
     profile_grid.objects = [profile_figures[variable] for variable in chosen]
 
@@ -257,17 +258,17 @@ sidebar_col = pn.Column(
 
 # Build dashboard using FastListTemplate
 dashboard = pn.template.FastListTemplate(
-    title=f"Underwater Glider Data Nexus - Spring 2025 Deployment",
+    title="Underwater Glider Data Nexus - Spring 2025 Deployment",
     sidebar=[sidebar_col],
     main=[
         pn.Row(
             pn.Column("## Map", map_area),
             pn.Column("## T-S Diagram", ts_area)
         ),
-        pn.Column("## Profiles (latest dive)", profile_area),
+        pn.Column(profile_area),
         pn.Row(
-            pn.Column("### Science", science_area),
-            pn.Column("### Engineering", engineering_area),
+            pn.Column("## Science", science_area),
+            pn.Column("## Engineering", engineering_area),
         ),
 ],
 )

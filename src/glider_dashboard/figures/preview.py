@@ -7,7 +7,6 @@ Used by the block at the bottom of each figure file, so you can run, for example
 """
 import pandas as pd
 import panel as pn
-
 from glider_data import load_glider
 
 DATA_DIR = "data"                     # keep these two the same as in app.py

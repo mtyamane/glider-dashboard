@@ -36,7 +36,7 @@ SCIENCE = {
 
     "sci_water_temp":              {"name": "Temperature", "units": "°C", "cmap": "cmo.thermal"},
     "salinity":                    {"name": "Salinity", "units": "PSU", "cmap": "cmo.haline"},
-    "sigma0":                      {"name": "Density (σ₀)", "units": "kg m⁻³", "cmap": "cmo.dense"},
+    "sci_rinkoii_do":              {"name": "Oxygen", "units": "% sat.", "cmap": "cmo.oxy"},
     "sci_flbbcd_chlor_units":      {"name": "Chlorophyll", "units": "µg/L", "cmap": "cmo.algae"},
     "sci_flbbcd_cdom_units":       {"name": "CDOM", "units": "ppb", "cmap": "cmo.matter"},
     "sci_echodroid_sv":            {"name": "Echo Sv", "units": "dB", "plot": "timeseries"},
@@ -45,7 +45,7 @@ SCIENCE = {
     "sci_echodroid_eqarea":        {"name": "Echo equivalent area", "units": "m", "plot": "timeseries"},
     "sci_echodroid_inertia":       {"name": "Echo inertia", "units": "m⁻²", "plot": "timeseries"},
     "sci_echodroid_aggindex":      {"name": "Echo aggregation index", "units": "m⁻¹", "plot": "timeseries"},
-    "sci_echodroid_propocc":       {"name": "Echo proportion occupied", "units": "fraction", "plot": "timeseries"},
+    "sci_echodroid_propocc":       {"name": "Echo proportion occupied", "units": "%", "plot": "timeseries"},
     "sci_solocam_image_files":     {"name": "Camera images", "units": "count", "plot": "timeseries"},
     "sci_solocam_free_disk_space": {"name": "Camera free disk", "units": "GB", "plot": "timeseries"},
     # excluded

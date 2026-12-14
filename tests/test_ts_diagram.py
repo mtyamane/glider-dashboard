@@ -1,13 +1,11 @@
-from glider_dashboard.figures.ts_diagram import make_ts_diagram
-from glider_dashboard.glider_data import load_glider, GliderData
-from glider_dashboard.figures.placeholder import placeholder
-
+import holoviews as hv
 import numpy as np
 import pandas as pd
-import xarray as xr
 import panel as pn
-import pytest
-import holoviews as hv
+import xarray as xr
+
+from glider_dashboard.figures.ts_diagram import make_ts_diagram
+from glider_dashboard.glider_data import GliderData
 
 """
 Helper functions
@@ -76,7 +74,6 @@ def test_ts_diagram_smoke():
     Smoke test to see if ts_diagram runs with a time subset (filters data by time)
     """
     make_ts_diagram(test_data, test_start, test_last, test_depth_min, test_depth_max)
-    return
 
 def test_ts_diagram_oneshot():
     """
@@ -91,7 +88,6 @@ def test_ts_diagram_oneshot():
 
     # verify plot is correct by testing data
     checks_ts_diagram(result, reference)
-    return
 
 def test_ts_diagram_pattern():
     """
@@ -122,7 +118,6 @@ def test_ts_diagram_pattern():
 
             # compare plot to reference data
             checks_ts_diagram(result, date_depth_filtered)
-    return
 
 
 def test_ts_diagram_edge():
@@ -149,4 +144,3 @@ def test_ts_diagram_edge():
     result = make_ts_diagram(test_data, test_start, test_last, test_depth_max, test_depth_min)
     assert isinstance(result, pn.pane.Markdown)
     assert "Start depth must be shallower than end depth." in result.object
-    return

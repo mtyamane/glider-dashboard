@@ -7,14 +7,12 @@ don't need the complicated real glider data. All 4 members used similar fake dat
 slightly different according to the function being tested.
 """
 
-from figures.map import make_map, gps_fixes
-from glider_data import GliderData
-
-import pandas as pd
-import xarray as xr
-import pytest
 import numpy as np
+import pandas as pd
 import panel as pn
+import xarray as xr
+from figures.map import gps_fixes, make_map
+from glider_data import GliderData
 
 df = pd.DataFrame ({
     "m_gps_lat": [31, 29, 20, 32, 33],
@@ -40,7 +38,6 @@ def test_map_smoke():
     """
 
     make_map(test_data, test_start, test_end)
-    return
     
 def test_map_oneshot():
     """
@@ -87,7 +84,6 @@ def test_map_edge_gps_fixes_bad_positions():
     assert len(result) == 1
     assert result.lat.tolist() == [31]
     assert result.lon.tolist() == [10]
-    return
 
 def test_map_edge_gps_fixes_empty_window():
     """
@@ -104,7 +100,6 @@ def test_map_edge_gps_fixes_empty_window():
     
     assert len(result) == 0
     assert list(result.columns) == ["time", "lat", "lon"]
-    return
 
 
 def test_map_pattern():
@@ -133,7 +128,6 @@ def test_map_pattern():
         result = make_map(test_data, pd.to_datetime(day), pd.to_datetime(day))
         assert isinstance(result, pn.pane.Markdown)
     
-    return
 
 
 

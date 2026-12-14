@@ -11,11 +11,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # find the dashboard modules when run directly
 
-import panel as pn                             # noqa: E402, F401
+import panel as pn  # noqa: F401
+from figures.placeholder import placeholder
 
-from figures.placeholder import placeholder    # noqa: E402
-from matplotlib.figure import Figure           # noqa: E402
-import hvplot.pandas                           # noqa: E402
 
 def valid_data(data, start, end, depth_min, depth_max):
     """Basic input quality control."""

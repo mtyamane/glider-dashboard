@@ -9,13 +9,12 @@ slightly different according to the function being tested.
 """
 
 
-from figures.heatmap import make_heatmap
-from glider_dashboard.glider_data import GliderData
-
 import pandas as pd
 import panel as pn
 import xarray as xr
+from figures.heatmap import make_heatmap
 
+from glider_dashboard.glider_data import GliderData
 
 df = pd.DataFrame({
     "salinity": [34, 37, 40, 29, 31, 37, 25, 23, 33],

@@ -25,11 +25,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # find the dashboard folder's modules when run directly
 
-import hvplot.pandas                                     # noqa: E402, F401  (adds .hvplot to DataFrames)
-import panel as pn                                       # noqa: E402, F401
-
-from controls.variables import common_name, label        # noqa: E402
-from figures.placeholder import placeholder              # noqa: E402
+import hvplot.pandas  # noqa: F401  (adds .hvplot to DataFrames)
+import panel as pn  # noqa: F401
+from controls.variables import common_name, label
+from figures.placeholder import placeholder
 
 PROFILE_HEIGHT = 480     # same height as the T–S diagram, which sits in the same row
 LINE_COLOR = "#000000"
@@ -61,9 +60,9 @@ def make_profile(data, variable, dive_start, dive_end, depth_min, depth_max):
                            height=PROFILE_HEIGHT)
 
     df = df.sort_index().reset_index()
-    common = dict(x=variable, y="depth", flip_yaxis=True,
-                  xlabel=label(variable, data), ylabel="Depth (m)",
-                  height=PROFILE_HEIGHT, responsive=True)
+    common = {"x": variable, "y": "depth", "flip_yaxis": True,
+                  "xlabel": label(variable, data), "ylabel": "Depth (m)",
+                  "height": PROFILE_HEIGHT, "responsive": True}
     line = df.hvplot.line(color=LINE_COLOR, line_width=1.5, **common)
     dots = df.hvplot.scatter(color=LINE_COLOR, size=8, hover_cols=["time"], **common)
 

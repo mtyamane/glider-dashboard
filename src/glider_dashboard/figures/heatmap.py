@@ -22,10 +22,10 @@ not plt.subplots(): pyplot keeps every figure in memory inside a running server.
 
 Preview on its own, from the dashboard folder:   python -m figures.heatmap
 """
-import panel as pn                                       # noqa: F401  (you'll need it)
-from matplotlib.figure import Figure
 import matplotlib.dates as mdates
+import panel as pn
 from figures.placeholder import placeholder
+from matplotlib.figure import Figure
 
 
 def make_heatmap(data, variable, start, end, depth_min, depth_max):
