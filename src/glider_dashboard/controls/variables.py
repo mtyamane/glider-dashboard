@@ -9,38 +9,52 @@ Defaults:
 
 Each entry in the dictionaries below is keyed by the variable's original name in the data:
 
-    "original_name": {"name": "Common name", "units": "...", "plot": ...}
+    "original_name": {"name": "Common name", "units": "...", "plot": ..., "cmap": "..."}
 
     name    shown in the pickers and figure titles
     units   tidier than the file's units ("degc" -> "°C")
     plot    only if different from the default: "heatmap" or "timeseries",
-            or None to exclude the variable from the pickers (it stays in the data)
+            or None to exclude the variable from the pickers
+    cmap    colour map name for heatmaps, e.g. "cmo.thermal" (cmocean) or "viridis";
+            colormap(name) returns it, or DEFAULT_CMAP if the variable has none
 
 Every key is optional. A variable that isn't listed keeps its original name and
 units and uses its group's default plot type.
 """
 import panel as pn
 
+# Starting selections, by original name
+DEFAULT_SCIENCE = ["sci_water_temp", "salinity", "sci_rinkoii_do"]
+DEFAULT_ENGINEERING = ["m_battery"]
+DEFAULT_PROFILES = ["sci_water_temp", "salinity", "sci_rinkoii_do"]
+DEFAULT_CMAP = "viridis"   # for variables without a "cmap" below
 
-# =============================================================================
-# SCIENCE (data.sci): default plot type is "heatmap"
-# =============================================================================
+"""
+SCIENCE (data.sci): default plot type is "heatmap"
+"""
 SCIENCE = {
-    "sci_water_temp":              {"name": "Temperature", "units": "°C"},
-    "salinity":                    {"name": "Salinity", "units": "PSU"},
-    "sigma0":                      {"name": "Density (σ₀)", "units": "kg m⁻³"},
-    "sci_water_cond":              {"name": "Conductivity", "units": "S/m"},
-    "sci_water_pressure":          {"name": "CTD pressure", "units": "bar", "plot": "timeseries"},
-    "sci_rinkoii_do":              {"name": "Oxygen", "units": "% sat."},
-    "sci_flbbcd_chlor_units":      {"name": "Chlorophyll", "units": "µg/L"},
-    "sci_flbbcd_cdom_units":       {"name": "CDOM", "units": "ppb"},
+
+    "sci_water_temp":              {"name": "Temperature", "units": "°C", "cmap": "cmo.thermal"},
+    "salinity":                    {"name": "Salinity", "units": "PSU", "cmap": "cmo.haline"},
+    "sigma0":                      {"name": "Density (σ₀)", "units": "kg m⁻³", "cmap": "cmo.dense"},
+    "sci_flbbcd_chlor_units":      {"name": "Chlorophyll", "units": "µg/L", "cmap": "cmo.algae"},
+    "sci_flbbcd_cdom_units":       {"name": "CDOM", "units": "ppb", "cmap": "cmo.matter"},
+    "sci_echodroid_sv":            {"name": "Echo Sv", "units": "dB", "plot": "timeseries"},
+    "sci_echodroid_sa":            {"name": "Echo Sa", "units": "dB", "plot": "timeseries"},
+    "sci_echodroid_ctrmass":       {"name": "Echo centre of mass", "units": "m", "plot": "timeseries"},
+    "sci_echodroid_eqarea":        {"name": "Echo equivalent area", "units": "m", "plot": "timeseries"},
+    "sci_echodroid_inertia":       {"name": "Echo inertia", "units": "m⁻²", "plot": "timeseries"},
+    "sci_echodroid_aggindex":      {"name": "Echo aggregation index", "units": "m⁻¹", "plot": "timeseries"},
+    "sci_echodroid_propocc":       {"name": "Echo proportion occupied", "units": "fraction", "plot": "timeseries"},
+    "sci_solocam_image_files":     {"name": "Camera images", "units": "count", "plot": "timeseries"},
+    "sci_solocam_free_disk_space": {"name": "Camera free disk", "units": "GB", "plot": "timeseries"},
     # excluded
     "sci_m_present_secs_into_mission": {"plot": None},
 }
 
-# =============================================================================
-# ENGINEERING (data.eng): default plot type is "timeseries"
-# =============================================================================
+"""
+ENGINEERING (data.eng): default plot type is "timeseries"
+"""
 ENGINEERING = {
     "m_battery":                    {"name": "Battery voltage", "units": "V"},
     "m_coulomb_amphr_total":        {"name": "Amp-hours used", "units": "Ah"},
@@ -55,15 +69,11 @@ ENGINEERING = {
     "m_raw_altitude":               {"plot": None},
 }
 
-# Starting selections, by original name
-DEFAULT_SCIENCE = ["sci_water_temp", "salinity", "sci_rinkoii_do"]
-DEFAULT_ENGINEERING = ["m_battery"]
-DEFAULT_PROFILES = ["sci_water_temp", "salinity", "sci_rinkoii_do"]
 
 
-# =============================================================================
-# Lookups
-# =============================================================================
+"""
+Lookups
+"""
 def entry(name):
     """The dictionary entry for a variable, or {} if it isn't listed."""
     if name in SCIENCE:
@@ -86,6 +96,9 @@ def units(name, data):
     """Units from the dictionary, otherwise the file's units."""
     return entry(name).get("units", data.get(name).attrs.get("units", ""))
 
+def colormap(name):
+    """Colour map name for a heatmap of this variable: 'sci_water_temp' -> 'cmo.thermal'."""
+    return entry(name).get("cmap", DEFAULT_CMAP)
 
 def label(name, data):
     """'sci_water_temp' -> 'Temperature (°C)', for titles and axes."""
@@ -95,9 +108,9 @@ def label(name, data):
     return common_name(name)
 
 
-# =============================================================================
-# Pickers: each shows common names and returns original names
-# =============================================================================
+"""
+Pickers: each shows common names and returns original names
+"""
 def picker_options(names, listed):
     """{common name: original name}. Variables listed in the dictionary come first, in its order."""
     options = {}
