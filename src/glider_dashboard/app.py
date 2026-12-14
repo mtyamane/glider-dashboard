@@ -82,7 +82,7 @@ slot (a small Column) inside it. A change only redraws the figures it affects:
     depth slider               heatmaps and profiles redraw
 
 Update: 12-13-26
-The sliders are now read with .value_throttled instead of built with it.
+The sliders are now read with .value_throttled instead of built with value_throttled.
 """
 map_area = pn.Column()
 science_area = pn.Column()
