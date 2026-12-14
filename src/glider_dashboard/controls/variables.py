@@ -25,6 +25,8 @@ Every key is optional. A variable that isn't listed keeps its original name and
 units, uses its group's default plot type and gets ``DEFAULT_CMAP``.
 
 Attributes:
+    ECHOGRAM (str): Value the profile picker returns for its "Echogram"
+        choice, which isn't a variable.
     DEFAULT_CMAP (str): Colour map for variables without a "cmap".
     SCIENCE (dict): Exceptions for science variables (default: heatmap).
     ENGINEERING (dict): Exceptions for engineering variables (default: time
@@ -42,6 +44,7 @@ DEFAULT_SCIENCE = ["sci_water_temp", "salinity", "sci_rinkoii_do"]
 DEFAULT_ENGINEERING = ["m_battery"]
 DEFAULT_PROFILES = ["sci_water_temp", "salinity", "sci_rinkoii_do"]
 DEFAULT_CMAP = "viridis"   # for variables without a "cmap" below
+ECHOGRAM = "echogram"      # an extra choice in the profile picker that isn't a variable
 
 """
 SCIENCE (data.sci): default plot type is "heatmap"
@@ -174,7 +177,8 @@ def make_engineering_picker(data):
 
     Returns:
         panel.widgets.MultiChoice: The picker, starting with
-        ``DEFAULT_ENGINEERING``. Its ``value`` is a list of original names.
+        ``DEFAULT_ENGINEERING``. Its ``value`` is a list of original names,
+        and ``ECHOGRAM`` when "Echogram" is picked.
     """
     names = []
     for name in data.eng.data_vars:
@@ -187,13 +191,13 @@ def make_engineering_picker(data):
 def make_profile_picker(data):
     """Create the "Profiles (latest dive)" picker.
 
-    Offers every science variable drawn as a heatmap.
+    Offers every science variable drawn as a heatmap, plus "Echogram".
 
     Args:
         data (GliderData): The glider data, from ``glider_data.load_glider``.
 
     Returns:
-        panel.widgets.MultiChoice: The picker, starting with
+        panel.widgets.MultiChoice: The picker, staxrting with
         ``DEFAULT_PROFILES``. Its ``value`` is a list of original names.
     """
     names = []
@@ -201,5 +205,6 @@ def make_profile_picker(data):
         if plot_type(name, data) == "heatmap":
             names.append(name)
     options = picker_options(names, SCIENCE)
+    options["Echogram"] = ECHOGRAM  # convert to common name
     return pn.widgets.MultiChoice(name="Profiles (latest dive)", options=options,
                                   value=DEFAULT_PROFILES)

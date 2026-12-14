@@ -15,6 +15,7 @@ Example:
         data.latest_dive(end)     # (start, end) of the last complete science profile before `end`
         data.dives()              # every science profile: DataFrame of start, end
         data.missions             # when each mission started: DataFrame of start, mission
+        data.echo                 # echosounder Sv by ping and range bin (None without echogram files)
         data.window(start, end)   # the same data cut to a time window
 
 Attributes:
@@ -23,6 +24,8 @@ Attributes:
         depths.
     DIVE_GAP (pandas.Timedelta): A gap longer than this between science
         samples with a depth starts a new dive.
+    ECHOGRAM_PATTERN (str): File names of the echogram netCDF files
+        (``*_echogram.nc``), searched for anywhere under the data folder.
 """
 import logging
 from dataclasses import dataclass
@@ -38,6 +41,7 @@ logging.getLogger("dbdreader").setLevel(logging.ERROR)   # missing-sensor warnin
 
 MAX_DEPTH_GAP = pd.Timedelta("2min")
 DIVE_GAP = pd.Timedelta("10min")
+ECHOGRAM_PATTERN = "*_echogram.nc"     # e.g. data/netcdf/unit_1151_..._rt_echogram.nc
 
 @dataclass
 class GliderData:
@@ -56,6 +60,10 @@ class GliderData:
             ``start`` and ``end``. ``window`` doesn't change it.
         missions (pandas.DataFrame): When each mission started, with columns
             "start" and "mission".
+        echo (xarray.Dataset or None): Echosounder data with dimensions
+            "time" (one per ping) and "bin" (range bin, 0 nearest the
+            glider): "sv" (volume backscattering strength, dB) and "depth"
+            (depth of each bin, m). None if there are no echogram files.
     """
 
     eng: xr.Dataset      # flight computer, on its own clock
@@ -64,6 +72,7 @@ class GliderData:
     start_time: pd.Timestamp = None
     last_time: pd.Timestamp = None
     missions: pd.DataFrame = None    # when each mission started: columns "start", "mission"
+    echo: xr.Dataset = None          # echosounder Sv by ping ("time") and range bin ("bin")
 
     def window(self, start=None, end=None):
         """Cut the data to a time window.
@@ -78,9 +87,10 @@ class GliderData:
             GliderData: A new GliderData with ``eng`` and ``sci`` cut to the
             window. The other attributes are unchanged.
         """
+        echo = None if self.echo is None else self.echo.sel(time=slice(start, end))
         return GliderData(self.eng.sel(time=slice(start, end)),
                           self.sci.sel(time=slice(start, end)), self.glider, self.start_time, self.last_time,
-                          self.missions)
+                          self.missions, echo)
 
     def get(self, name):
         """Get one variable from whichever dataset holds it.
@@ -138,14 +148,15 @@ def load_glider(data_dir, start=None, end=None):
     Files are found in ``data_dir`` and all its subfolders. The decoding
     (cache) files must be in ``data_dir/cache``. Science data are QC'd and
     get salinity and sigma0; both datasets get a "depth" coordinate from
-    m_depth.
+    m_depth. Echogram netCDF files (``*_echogram.nc``), if there are any,
+    are read into ``echo``.
 
     Args:
         data_dir (str or pathlib.Path): Folder holding the glider files.
         start (str or pandas.Timestamp, optional): Drop data before this
             time. None keeps everything from the start.
         end (str or pandas.Timestamp, optional): Drop data after this time.
-            None keeps everything to the end.
+            None keeps everything to the end. 
 
     Returns:
         GliderData: The glider's data between ``start`` and ``end``.
@@ -179,7 +190,8 @@ def load_glider(data_dir, start=None, end=None):
 
     eng = eng.assign_coords(depth=_depth_from_m_depth(eng.time, eng))
     sci = sci.assign_coords(depth=_depth_from_m_depth(sci.time, eng))
-    return GliderData(eng, sci, glider, start_time, last_time, missions)
+    echo = _load_echograms(data_dir, start, end)
+    return GliderData(eng, sci, glider, start_time, last_time, missions, echo)
 
 
 def _missions(reader, start):
@@ -231,6 +243,40 @@ def _to_xarray(reader, names, time_name):
                      for n, (_, v) in zip(names, results[1:])}, coords={"time": time})
     _, unique = np.unique(ds.time, return_index=True)        # drop repeated timestamps
     return ds.isel(time=unique)
+
+def _load_echograms(data_dir, start, end):
+    """Read the echogram netCDF files into one Sv grid of pings and range bins.
+
+    Each file holds one profile, with one row per range bin: every ping
+    repeats its time once for each of its (up to 20) bins, nearest the
+    glider first. The rows of each ping are numbered 0, 1, 2, ... in that
+    order to give the bin.
+
+    Args:
+        data_dir (pathlib.Path): Folder searched, with its subfolders, for
+            ``ECHOGRAM_PATTERN`` files.
+        start (str or pandas.Timestamp or None): Drop pings before this time.
+        end (str or pandas.Timestamp or None): Drop pings after this time.
+
+    Returns:
+        xarray.Dataset or None: "sv" (dB) and "depth" (m) with dimensions
+        "time" and "bin", NaN where a ping has fewer bins. None if there are
+        no echogram files.
+    """
+    files = sorted(data_dir.rglob(ECHOGRAM_PATTERN))
+    if not files:
+        return None
+    tables = []
+    for path in files:
+        with xr.open_dataset(path) as ds:
+            tables.append(pd.DataFrame({"time": ds.time.values, "depth": ds.depth.values,
+                                        "sv": ds.echogram_sv.values}))
+    df = pd.concat(tables).sort_values("time", kind="stable")    # keep bin order within a ping
+    df["bin"] = df.groupby("time").cumcount()
+    echo = df.set_index(["time", "bin"]).to_xarray().sel(time=slice(start, end))
+    echo.sv.attrs.update(units="dB re 1 m-1", long_name="Volume backscattering strength")
+    echo.depth.attrs.update(units="m", long_name="depth of the range bin")
+    return echo
 
 def _depth_from_m_depth(times, eng):
     """Interpolate m_depth in time onto other times.

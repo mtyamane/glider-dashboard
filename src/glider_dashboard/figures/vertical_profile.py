@@ -20,8 +20,40 @@ Example:
 import hvplot.pandas  # noqa: F401  (adds .hvplot to DataFrames)
 import panel as pn  # noqa: F401
 from controls.variables import common_name, label
-from figures.constants import LINE_COLOR, LINE_WIDTH, POINT_SIZE, TALL_HEIGHT
+from figures.constants import (
+    DEPTH_PADDING,
+    LINE_COLOR,
+    LINE_WIDTH,
+    POINT_SIZE,
+    TALL_HEIGHT,
+)
 from figures.placeholder import placeholder
+
+
+def depth_limits(data, dive_start, dive_end, depth_min, depth_max):
+    """Find the depth range shared by every profile, and the echogram, of a dive.
+
+    Giving them all the same limits makes their depth axes match, side by
+    side. The range covers the glider's depths on the dive (within the depth
+    slider), with ``DEPTH_PADDING`` added above and below.
+
+    Args:
+        data (GliderData): The glider data, from ``glider_data.load_glider``.
+        dive_start (pandas.Timestamp): Start of the dive.
+        dive_end (pandas.Timestamp): End of the dive.
+        depth_min (float): Shallowest depth to show, in meters.
+        depth_max (float): Deepest depth to show, in meters.
+
+    Returns:
+        tuple of float or None: (shallowest, deepest) in meters, or None if
+        the glider has no depths in that range (the plot then sets its own).
+    """
+    depth = data.window(dive_start, dive_end).sci.depth.to_series().dropna()
+    depth = depth[(depth >= depth_min) & (depth <= depth_max)]
+    if depth.empty:
+        return None
+    pad = DEPTH_PADDING * (depth.max() - depth.min())
+    return float(depth.min() - pad), float(depth.max() + pad)
 
 
 def valid_inputs(data, variable, depth_min, depth_max):
@@ -85,8 +117,9 @@ def make_profile(data, variable, dive_start, dive_end, depth_min, depth_max):
 
     df = df.sort_index().reset_index()
     common = {"x": variable, "y": "depth", "flip_yaxis": True,
-                  "xlabel": label(variable, data), "ylabel": "Depth (m)",
-                  "height": TALL_HEIGHT, "responsive": True}
+              "ylim": depth_limits(data, dive_start, dive_end, depth_min, depth_max),
+              "xlabel": label(variable, data), "ylabel": "Depth (m)",
+              "height": TALL_HEIGHT, "responsive": True}
     line = df.hvplot.line(color=LINE_COLOR, line_width=LINE_WIDTH, **common)
     dots = df.hvplot.scatter(color=LINE_COLOR, size=POINT_SIZE, hover_cols=["time"], **common)
 

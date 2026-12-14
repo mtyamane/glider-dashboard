@@ -4,6 +4,7 @@ Compiles the controls and figures together on one page. The work happens in::
 
     figures/map.py               make_map()
     figures/vertical_profile.py  make_profile()
+    figures/echogram.py          make_echogram()     when "Echogram" is selected
     figures/ts_diagram.py        make_ts_diagram()
     figures/heatmap.py           make_heatmap()      one per selected "heatmap" variable
     figures/timeseries.py        make_timeseries()   one per selected "timeseries" variable
@@ -13,7 +14,7 @@ Compiles the controls and figures together on one page. The work happens in::
     glider_data.py               loads the glider files
 
 Each area of the page stays in place, and a change in the sidebar redraws only
-the figures it affects (see "CONNECT CONTROLS TO FIGURES" below).
+the figures it affects (see "DRAWING AREAS AND FUNCTIONS" below).
 
 Example:
     From this folder, run the dashboard (``--dev`` reloads it on every save)::
@@ -41,11 +42,13 @@ import panel as pn
 from controls.input_box import make_depth_input_box, make_time_input_box
 from controls.sliders import make_depth_slider, make_time_slider
 from controls.variables import (
+    ECHOGRAM,
     make_engineering_picker,
     make_profile_picker,
     make_science_picker,
     plot_type,
 )
+from figures.echogram import make_echogram
 from figures.heatmap import make_heatmap
 from figures.map import make_map
 from figures.timeseries import make_timeseries
@@ -208,15 +211,18 @@ def draw_profile(variable, dive_start, dive_end, depth_min, depth_max):
     """Draw one vertical profile for a single dive.
 
     Args:
-        variable (str): The variable's original name.
+        variable (str): The variable's original name, or ``ECHOGRAM``.
         dive_start (pandas.Timestamp): Start of the dive.
         dive_end (pandas.Timestamp): End of the dive.
         depth_min (float): Shallowest depth to show, in metres.
         depth_max (float): Deepest depth to show, in metres.
 
     Returns:
-        A figure Panel can display, from ``make_profile``.
+        A figure Panel can display, from ``make_echogram`` or
+        ``make_profile``.
     """
+    if variable == ECHOGRAM:
+        return make_echogram(data, dive_start, dive_end, depth_min, depth_max)
     return make_profile(data, variable, dive_start, dive_end, depth_min, depth_max)
 
 def update_profiles():

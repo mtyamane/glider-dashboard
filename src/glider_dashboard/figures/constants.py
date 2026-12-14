@@ -24,7 +24,8 @@ Attributes:
     POINT_SIZE (int): Size of the points in scatter plots.
     HEATMAP_POINT_SIZE (int): Size of the dots in the Matplotlib heatmap
         (Matplotlib ``s``, in points squared).
-    DOT_SIZE (int): Size of the sample dots on the profiles.
+    DEPTH_PADDING (float): Room left above and below the glider's depth range
+            on the profiles and echogram, as a fraction of that range.
     FIX_SIZE (int): Size of the GPS fixes on the map.
     MARKER_SIZE (int): Size of the map's first- and last-fix markers.
 """
@@ -72,5 +73,6 @@ LINE_WIDTH = 1                        # time series, profiles, map track (pixels
 TRACK_ALPHA = 0.6                     # map track opacity
 POINT_SIZE = 3                        # points
 HEATMAP_POINT_SIZE = 2                # Matplotlib heatmap dots (points squared)
+DEPTH_PADDING = 0.05                  # profiles and echogram: 5% of the depth range at each end
 FIX_SIZE = 6                          # map GPS fixes
 MARKER_SIZE = 14                      # map first/last markers

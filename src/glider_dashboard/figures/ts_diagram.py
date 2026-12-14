@@ -102,7 +102,7 @@ def make_ts_diagram(data, start, end, depth_min, depth_max):
         title=f"{len(df):,} samples",
         hover_cols=["time", "depth"],  # shown when you hover over a point
         height=480, responsive=True,
-    )
+    ).opts(colorbar_opts={"background_fill_alpha": 0})   # no white box behind the colorbar
 
 
 if __name__ == "__main__":
