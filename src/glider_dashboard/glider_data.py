@@ -1,13 +1,28 @@
-"""
-glider_data.py: load Slocum glider real-time files (.sbd / .tbd) as xarray.
+"""Load Slocum glider real-time files (.sbd / .tbd) as xarray Datasets.
 
-    from glider_data import load_glider
-    data = load_glider("data", start="2025-04-17 18:00")
+NOTE: This module only serves data.
 
-    data.eng      # flight-computer variables (m_battery, m_depth, m_gps_lat, ...)
-    data.sci      # water-column variables (temperature, salinity, sigma0, oxygen)
-                  #   with a "depth" coordinate
-    data.window(start, end)   # the same data cut to a time window
+Example:
+    ::
+
+        from glider_data import load_glider
+        data = load_glider("data", start="2025-04-17 18:00")
+
+        data.eng      # flight-computer variables (m_battery, m_depth, m_gps_lat, ...)
+        data.sci      # science-computer variables, QC'd, plus "salinity" and "sigma0",
+                      #   with a "depth" coordinate
+        data.get("m_battery")     # one variable, from whichever dataset holds it
+        data.latest_dive(end)     # (start, end) of the last complete science profile before `end`
+        data.dives()              # every science profile: DataFrame of start, end
+        data.missions             # when each mission started: DataFrame of start, mission
+        data.window(start, end)   # the same data cut to a time window
+
+Attributes:
+    MAX_DEPTH_GAP (pandas.Timedelta): Longest gap between m_depth samples that
+        is filled by interpolation; longer gaps (e.g. at the surface) get NaN
+        depths.
+    DIVE_GAP (pandas.Timedelta): A gap longer than this between science
+        samples with a depth starts a new dive.
 """
 import logging
 from dataclasses import dataclass
@@ -21,31 +36,76 @@ import xarray as xr
 
 logging.getLogger("dbdreader").setLevel(logging.ERROR)   # missing-sensor warnings are normal
 
-MAX_DEPTH_GAP = pd.Timedelta("2min")   # m_depth is logged every ~20 s underwater
-DIVE_GAP = pd.Timedelta("10min")       # science samples are ~9 s apart within a dive, hours between dives
+MAX_DEPTH_GAP = pd.Timedelta("2min")
+DIVE_GAP = pd.Timedelta("10min")
 
 @dataclass
 class GliderData:
+    """The data from one glider deployment, as returned by ``load_glider``.
+
+    Attributes:
+        eng (xarray.Dataset): Flight-computer variables on the flight
+            computer's clock, with a "depth" coordinate.
+        sci (xarray.Dataset): Science-computer variables on the science
+            computer's clock: QC'd CTD and oxygen, plus "salinity" and
+            "sigma0", with a "depth" coordinate.
+        glider (str): The glider's name
+        start_time (pandas.Timestamp): First flight-computer time between
+            ``start`` and ``end``. ``window`` doesn't change it.
+        last_time (pandas.Timestamp): Last flight-computer time between
+            ``start`` and ``end``. ``window`` doesn't change it.
+        missions (pandas.DataFrame): When each mission started, with columns
+            "start" and "mission".
+    """
+
     eng: xr.Dataset      # flight computer, on its own clock
     sci: xr.Dataset      # science computer: QC'd CTD and oxygen, on its own clock
     glider: str          # e.g. "unit_1151"
     start_time: pd.Timestamp = None
     last_time: pd.Timestamp = None
+    missions: pd.DataFrame = None    # when each mission started: columns "start", "mission"
 
     def window(self, start=None, end=None):
-        """Return the data between start and end (either can be None)."""
+        """Cut the data to a time window.
+
+        Args:
+            start (str or pandas.Timestamp, optional): Start of the window.
+                None means from the beginning.
+            end (str or pandas.Timestamp, optional): End of the window
+                (included). None means to the end.
+
+        Returns:
+            GliderData: A new GliderData with ``eng`` and ``sci`` cut to the
+            window. The other attributes are unchanged.
+        """
         return GliderData(self.eng.sel(time=slice(start, end)),
-                          self.sci.sel(time=slice(start, end)), self.glider, self.start_time, self.last_time)
+                          self.sci.sel(time=slice(start, end)), self.glider, self.start_time, self.last_time,
+                          self.missions)
 
     def get(self, name):
-        """One variable by its data name, from whichever dataset holds it."""
+        """Get one variable from whichever dataset holds it.
+
+        Args:
+            name (str): The variable's original name, e.g. "m_battery".
+
+        Returns:
+            xarray.DataArray: The variable from ``sci`` if it is there,
+            otherwise from ``eng``.
+
+        Raises:
+            KeyError: If neither dataset has the variable.
+        """
         return self.sci[name] if name in self.sci else self.eng[name]
 
     def dives(self):
-        """Every science profile, as a DataFrame with columns "start" and "end".
+        """Find every science profile (dive or climb).
 
         Profiles are runs of science samples with a depth; a gap of more than
         DIVE_GAP between samples starts a new one.
+
+        Returns:
+            pandas.DataFrame: One row per profile, with columns "start" and
+            "end" (times). Empty if no science sample has a depth.
         """
         t = self.sci.time.where(self.sci.depth.notnull(), drop=True).values
         if t.size == 0:
@@ -54,7 +114,16 @@ class GliderData:
         return pd.DataFrame({"start": t[np.r_[0, breaks + 1]], "end": t[np.r_[breaks, t.size - 1]]})
 
     def latest_dive(self, end=None):
-        """(start, end) times of the last complete science profile that finished by `end`, or None."""
+        """Find the last complete science profile that finished by ``end``.
+
+        Args:
+            end (str or pandas.Timestamp, optional): Latest time the profile
+                may finish. None means the last profile in the data.
+
+        Returns:
+            tuple of pandas.Timestamp or None: The profile's (start, end)
+            times, or None if no profile finished by ``end``.
+        """
         dives = self.dives()
         if end is not None:
             dives = dives[dives.end <= pd.Timestamp(end)]
@@ -64,7 +133,27 @@ class GliderData:
 
 
 def load_glider(data_dir, start=None, end=None):
-    """Read every non-empty .sbd/.tbd file under data_dir (cache files in data_dir/cache)."""
+    """Read every non-empty .sbd/.tbd file under a folder.
+
+    Files are found in ``data_dir`` and all its subfolders. The decoding
+    (cache) files must be in ``data_dir/cache``. Science data are QC'd and
+    get salinity and sigma0; both datasets get a "depth" coordinate from
+    m_depth.
+
+    Args:
+        data_dir (str or pathlib.Path): Folder holding the glider files.
+        start (str or pandas.Timestamp, optional): Drop data before this
+            time. None keeps everything from the start.
+        end (str or pandas.Timestamp, optional): Drop data after this time.
+            None keeps everything to the end.
+
+    Returns:
+        GliderData: The glider's data between ``start`` and ``end``.
+
+    Raises:
+        FileNotFoundError: If there are no non-empty .sbd/.tbd files under
+            ``data_dir``.
+    """
     data_dir = Path(data_dir)
     files = sorted(str(p) for p in data_dir.rglob("*")
                    if p.suffix.lower() in (".sbd", ".tbd") and p.stat().st_size > 0)
@@ -72,7 +161,7 @@ def load_glider(data_dir, start=None, end=None):
     if not files:
         raise FileNotFoundError(
             f"No .sbd/.tbd files found in {data_dir}\n"
-            f"Check that the glider_rt folder (with sbd/, tbd/ and cache/ inside) is in the "
+            f"Check that the data folder (with sbd/, tbd/ and cache/ inside) is in the "
             f"dashboard folder, next to app.py.")
     reader = dbdreader.MultiDBD(filenames=files, cacheDir=str(data_dir / "cache"),
                                 complemented_files_only=False)
@@ -80,20 +169,61 @@ def load_glider(data_dir, start=None, end=None):
     eng = _to_xarray(reader, reader.parameterNames["eng"], "m_present_time")
     sci = _to_xarray(reader, reader.parameterNames["sci"], "sci_m_present_time")
     glider = reader.dbds["eng"][0].headerInfo["full_filename"].split("-")[0]
-    start_time = pd.to_datetime(eng.time.min().values)
-    last_time = pd.to_datetime(eng.time.max().values)
+    missions = _missions(reader, start)
     reader.close()
 
     eng, sci = eng.sel(time=slice(start, end)), sci.sel(time=slice(start, end))
+    start_time = pd.to_datetime(eng.time.min().values)      # after the cut, so files from
+    last_time = pd.to_datetime(eng.time.max().values)       #   before `start` don't count
     sci = _add_water_column(sci, eng)
 
     eng = eng.assign_coords(depth=_depth_from_m_depth(eng.time, eng))
     sci = sci.assign_coords(depth=_depth_from_m_depth(sci.time, eng))
-    return GliderData(eng, sci, glider, start_time, last_time)
+    return GliderData(eng, sci, glider, start_time, last_time, missions)
+
+
+def _missions(reader, start):
+    """Find when each mission started, from the flight files' headers.
+
+    Args:
+        reader (dbdreader.MultiDBD): The open reader for the glider files.
+        start (str or pandas.Timestamp or None): If given, keep only the
+            mission already running at this time and the ones after it, with
+            the first one's start moved up to ``start``.
+
+    Returns:
+        pandas.DataFrame: One row per mission, in time order, with columns
+        "start" (time) and "mission" (mission file name).
+    """
+    rows = []
+    for dbd in reader.dbds["eng"]:
+        opened = dbd.headerInfo["fileopen_time"].replace("_", " ")      # "Tue Apr  1 23:15:32 2025"
+        rows.append({"start": pd.to_datetime(opened, format="%a %b %d %H:%M:%S %Y"),
+                     "mission": dbd.headerInfo["mission_name"]})
+    missions = pd.DataFrame(rows).sort_values("start")
+    missions = missions[missions.mission != missions.mission.shift()]   # rows where the mission changes
+    if start is not None:
+        # keep the mission already running at `start`, and everything after
+        start = pd.Timestamp(start)
+        before = missions[missions.start <= start]
+        missions = pd.concat([before.tail(1), missions[missions.start > start]])
+        missions["start"] = missions.start.clip(lower=start)
+    return missions.reset_index(drop=True)
 
 
 def _to_xarray(reader, names, time_name):
-    """All sensors of one computer on a shared time axis (NaN where not logged)."""
+    """Put all sensors of one computer on a shared time axis.
+
+    Args:
+        reader (dbdreader.MultiDBD): The open reader for the glider files.
+        names (list of str): Sensor names to read.
+        time_name (str): That computer's time sensor, e.g. "m_present_time"
+            or "sci_m_present_time". It becomes the "time" coordinate.
+
+    Returns:
+        xarray.Dataset: One variable per sensor, with "units" attributes, NaN
+        where a sensor wasn't logged. Repeated times are dropped.
+    """
     names = [n for n in names if n != time_name]
     results = reader.get(time_name, *names, return_nans=True)
     time = pd.to_datetime(results[0][0], unit="s")
@@ -103,7 +233,18 @@ def _to_xarray(reader, names, time_name):
     return ds.isel(time=unique)
 
 def _depth_from_m_depth(times, eng):
-    """m_depth interpolated in time onto `times`, NaN across gaps longer than MAX_DEPTH_GAP."""
+    """Interpolate m_depth in time onto other times.
+
+    Args:
+        times (xarray.DataArray): The times to give depths to, e.g.
+            ``sci.time``.
+        eng (xarray.Dataset): Flight-computer data, which holds m_depth.
+
+    Returns:
+        xarray.DataArray: Depth in meters at each time. NaN outside the
+        m_depth record and across gaps longer than MAX_DEPTH_GAP, unless a
+        time matches an m_depth sample exactly.
+    """
     z = eng.m_depth.dropna("time")
     src = z.time.values.astype("int64")                     # nanoseconds
     t = times.values.astype("int64")
@@ -118,7 +259,21 @@ def _depth_from_m_depth(times, eng):
 
 
 def _add_water_column(sci, eng):
-    """QC the CTD and oxygen in place, then add salinity and sigma0 (TEOS-10, gsw) to sci."""
+    """QC the CTD and oxygen, then add salinity and sigma0 to the science data.
+
+    Out-of-range temperature, conductivity, pressure and oxygen values become
+    NaN. Practical salinity and potential density anomaly (sigma0) are
+    computed with TEOS-10 (gsw), using the deployment's mean position.
+
+    Args:
+        sci (xarray.Dataset): Science-computer data. Not changed.
+        eng (xarray.Dataset): Flight-computer data, used for m_lat and m_lon.
+
+    Returns:
+        xarray.Dataset: A copy of ``sci``, with QC'd variables and new
+        "salinity" (PSU) and "sigma0" (kg m-3) variables.
+    """
+    sci = sci.copy()                                        # leave the caller's dataset unchanged
     T, C, P = sci.sci_water_temp, sci.sci_water_cond, sci.sci_water_pressure
 
     # Basic QC: remove obviously bad values, and one known bad combination of T/C

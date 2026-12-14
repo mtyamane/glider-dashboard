@@ -1,24 +1,40 @@
+"""T-S diagram figure.
+
+Temperature against salinity, colored by depth. Keep the function's name and
+arguments as they are, because app.py calls it as::
+
+    make_ts_diagram(data, start, end, depth_min, depth_max)
+
+Sizes and colors come from ``figures/constants.py``.
+
+Example:
+    Preview this figure on its own::
+
+        $ python -m figures.ts_diagram.py
 """
-T-S DIAGRAM FIGURE
-
-Signature (fixed: app.py calls exactly this):
-    make_ts_diagram(data, start, end, depth_min, depth_max)  ->  anything Panel can display
-
-Preview on its own:   python figures/ts_diagram.py
-"""
-import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # find the dashboard modules when run directly
 
 import hvplot.pandas  # noqa: F401
 import panel as pn  # noqa: F401
-
 from figures.placeholder import placeholder
 
 
 def valid_data(data, start, end, depth_min, depth_max):
-    """Basic input quality control."""
+    """Check the inputs before drawing anything.
+
+    Checks that the time window and depth range are in order and that the
+    science data has ``salinity`` and ``sci_water_temp``.
+
+    Args:
+        data (GliderData): The glider data, from ``glider_data.load_glider``.
+        start (pandas.Timestamp): Start of the time window.
+        end (pandas.Timestamp): End of the time window.
+        depth_min (float): Shallowest depth to include, in meters.
+        depth_max (float): Deepest depth to include, in meters.
+
+    Returns:
+        str: One line per problem found, or an empty string if the inputs
+        are fine.
+    """
     # start time before end time
     results = ''
     if start > end:
@@ -38,10 +54,27 @@ def valid_data(data, start, end, depth_min, depth_max):
     return results
 
 def make_ts_diagram(data, start, end, depth_min, depth_max):
-    """Temperature against salinity for every CTD sample, coloured by depth."""
+    """Plot temperature against salinity for each CTD sample, colored by depth.
+
+    Only samples inside the time window and depth range are used. Invalid
+    inputs, or no CTD samples in range, give a placeholder box with a message
+    instead of a plot.
+
+    Args:
+        data (GliderData): The glider data, from ``glider_data.load_glider``.
+        start (pandas.Timestamp): Start of the time window.
+        end (pandas.Timestamp): End of the time window.
+        depth_min (float): Shallowest depth to include, in meters.
+        depth_max (float): Deepest depth to include, in meters.
+
+    Returns:
+        holoviews.Scatter or panel.pane.Markdown: An hvPlot scatter plot
+        titled with the number of samples, or a placeholder box if there is
+        nothing to plot.
+    """
     qc = valid_data(data, start, end, depth_min, depth_max)
     if qc != '':
-        return placeholder("T–S diagram", qc, height=460)
+        return placeholder("T–S diagram", qc, height=480)
     
     sci = data.window(start, end).sci
     df = sci[["salinity", "sci_water_temp"]].to_dataframe().dropna()
@@ -68,7 +101,7 @@ def make_ts_diagram(data, start, end, depth_min, depth_max):
         xlabel="Salinity (PSU)", ylabel="Temperature (°C)", clabel="Depth (m)",
         title=f"{len(df):,} samples",
         hover_cols=["time", "depth"],  # shown when you hover over a point
-        height=460, responsive=True,
+        height=480, responsive=True,
     )
 
 
