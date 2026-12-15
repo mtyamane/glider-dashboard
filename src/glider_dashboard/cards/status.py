@@ -57,11 +57,9 @@ def last_contact_card(data, now, recovered):
         panel.Card: The card (see ``cards.common.card``).
     """
     last = pd.Timestamp(data.eng.time.values[-1])
-    if recovered:
-        return card("Last contact", f"{last:%b %d %H:%M}", detail="glider recovered")
-    age = hours(now_or_clock(now) - last)
-    age_text = f"{age:.1f} h ago" if age < 48 else f"{age / 24:.0f} days ago"
-    return card("Last Contact", f"{last:%b %d %H:%M}", detail=f"{age_text}")
+    # if recovered:
+    #     return card("Last contact", f"{last:%b %d %H:%M}", detail="glider recovered")
+    return card("Last Contact", f"{last:%b %d %H:%M}")
 
 
 def next_surfacing_card(data, now, recovered):
@@ -186,10 +184,10 @@ def battery_card(data):
         return card("Battery", None, detail="no battery data yet")
     last_day = volts.sel(time=slice(volts.time.values[-1] - np.timedelta64(24, "h"), None))
     detail = "24 h median"
-    ah = data.eng.m_coulomb_amphr_total.dropna("time")
-    if ah.size:
-        ah_day = ah.sel(time=slice(ah.time.values[-1] - np.timedelta64(24, "h"), None))
-        detail += f" · {float(ah_day[-1] - ah_day[0]):.1f} Ah used in 24 h"
+    # ah = data.eng.m_coulomb_amphr_total.dropna("time")
+    # if ah.size:
+    #     ah_day = ah.sel(time=slice(ah.time.values[-1] - np.timedelta64(24, "h"), None))
+    #     detail += f" · {float(ah_day[-1] - ah_day[0]):.1f} Ah used in 24 h"
     return card("Battery", float(last_day.median()), "{value:.2f} V", detail=detail)
 
 

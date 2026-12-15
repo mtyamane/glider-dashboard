@@ -1,6 +1,5 @@
-# The data folder: ignore everything in it except its README,
-# so the folder (and instructions for filling it) still appear on GitHub.
 data/*
+!data/.gitkeep
 
 # Slocum binary files, wherever they are in the repository
 # .dbd .ebd .sbd .tbd .mbd .nbd (any case)

@@ -432,7 +432,8 @@ ACCENT = "#107bba"   # the dashboard's main color
 
 # Build dashboard using FastListTemplate
 dashboard = pn.template.FastListTemplate(
-    title="Underwater Glider Data Nexus - Spring 2025 Deployment",
+    title="",
+    logo="assets/glidy-ridingGlider-wName-md.png",
     accent_base_color=ACCENT,
     header_background=ACCENT,
     sidebar=[sidebar_col],
