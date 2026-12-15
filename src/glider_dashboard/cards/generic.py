@@ -1,7 +1,4 @@
-"""
-Shared pieces for the summary and most-recent-data cards: the card itself,
-its status colours, and a few small calculations both sections use.
-"""
+"""Shared pieces for the summary and most-recent-data cards."""
 import numpy as np
 import pandas as pd
 import panel as pn

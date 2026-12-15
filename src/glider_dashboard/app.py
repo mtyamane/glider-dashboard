@@ -48,7 +48,6 @@ Attributes:
 
 import holoviews as hv
 import panel as pn
-
 from cards.status import status_cards
 from cards.summary import summary_cards
 from controls.input_box import make_depth_input_box, make_time_input_box
@@ -304,7 +303,7 @@ def redraw_status():
         ts_area.objects = [pn.pane.Markdown("*No complete dive before the end of the time window.*")]
         return
     dive_start, dive_end = dive
-    ts_header.object = f"## T-S Diagram (latest dive)"
+    ts_header.object = "## T-S Diagram (latest dive)"
     ts_area.objects = [make_ts_diagram(data, dive_start, dive_end, 0, depth_slider.end)]   # all depths
 
 

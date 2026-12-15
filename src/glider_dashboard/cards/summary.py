@@ -15,7 +15,6 @@ Attributes:
 """
 import pandas as pd
 import panel as pn
-
 from cards.generic import (
     battery_gauge,
     card,

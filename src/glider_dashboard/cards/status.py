@@ -21,7 +21,6 @@ Attributes:
 import numpy as np
 import pandas as pd
 import panel as pn
-
 from cards.generic import (
     COLORS,
     battery_gauge,
@@ -32,6 +31,7 @@ from cards.generic import (
     hours,
     latest,
     now_or_clock,
+    surfacing_times,
 )
 
 # Example warning levels
