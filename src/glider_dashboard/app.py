@@ -2,10 +2,12 @@
 
 Compiles the controls and figures together on one page. The work happens in::
 
+    cards/summary.py             deployment summary cards (next to the map)
+    cards/status.py              current-status-data cards (next to the T-S diagram)
     figures/map.py               make_map()
     figures/vertical_profile.py  make_profile()
     figures/echogram.py          make_echogram()     when "Echogram" is selected
-    figures/ts_diagram.py        make_ts_diagram()
+    figures/ts_diagram.py        make_ts_diagram()   last dive, next to the current-status-data cards
     figures/heatmap.py           make_heatmap()      one per selected "heatmap" variable
     figures/timeseries.py        make_timeseries()   one per selected "timeseries" variable
     controls/sliders.py          time and depth sliders
@@ -14,12 +16,12 @@ Compiles the controls and figures together on one page. The work happens in::
     glider_data.py               loads the glider files
 
 Each area of the page stays in place, and a change in the sidebar redraws only
-the figures it affects (see "DRAWING AREAS AND FUNCTIONS" below).
+the figures it affects (see "CONNECT CONTROLS TO FIGURES" below).
 
 Example:
     From this folder, run the dashboard (``--dev`` reloads it on every save)::
 
-        $ panel serve app.py --dev --show
+        $ panel serve app.py --dev
 
     or preview one figure on its own (or ``.timeseries`` / ``.heatmap``)::
 
@@ -27,7 +29,14 @@ Example:
 
 Attributes:
     DATA_DIR (str): Folder with the sbd/, tbd/ and cache/ folders.
-    DEPLOY_START (str): Deployment start; earlier data (dock tests) is ignored.
+    DEPLOY_START (str): Deployment start; earlier data (dock tests) is
+        ignored.
+    RECOVERED (bool): True once the deployment is over: the cards then say
+        "Recovered" and nothing is flagged as overdue.
+    NOW (str or None): Time the cards measure ages from; None means the real
+        clock. Set it to replay a moment, e.g. for a class demo.
+    ACCENT (str): The dashboard's main colour: the top bar, card headers,
+        and "primary" buttons all follow it, in light and dark mode.
     data (GliderData): The glider data, loaded once per server.
     FULL_START (pandas.Timestamp): Start of the whole deployment.
     FULL_END (pandas.Timestamp): End of the whole deployment.
@@ -39,6 +48,9 @@ Attributes:
 
 import holoviews as hv
 import panel as pn
+
+from cards.status import status_cards
+from cards.summary import summary_cards
 from controls.input_box import make_depth_input_box, make_time_input_box
 from controls.sliders import make_depth_slider, make_time_slider
 from controls.variables import (
@@ -56,11 +68,14 @@ from figures.ts_diagram import make_ts_diagram
 from figures.vertical_profile import make_profile
 from glider_data import load_glider
 
-pn.extension(sizing_mode="stretch_width")
+pn.extension("echarts", sizing_mode="stretch_width")   # ECharts draws the battery gauges
 
 """LOAD DATA."""
-DATA_DIR = "data"                  # folder with sbd/, tbd/ and cache/
+DATA_DIR = "data"                  # folder with sbd/, tbd/, cache/, netcdf/
 DEPLOY_START = "2025-04-17 18:00"  # ignore dock tests before this time
+RECOVERED = True                   # True once the deployment is over; False while the glider is at sea
+NOW = None                         # None = the real clock. For demos, e.g. NOW = "2025-05-09 01:00"
+
 
 @pn.cache
 def get_data():
@@ -114,6 +129,10 @@ engineering_area = pn.Column()
 profile_header = pn.pane.Markdown()
 profile_grid = pn.GridBox(ncols=3)
 profile_area = pn.Column(profile_header, profile_grid)
+status_header = pn.pane.Markdown()
+status_area = pn.Column()
+ts_header = pn.pane.Markdown()
+ts_area = pn.Column()
 
 science_figures = {}
 engineering_figures = {}
@@ -214,8 +233,8 @@ def draw_profile(variable, dive_start, dive_end, depth_min, depth_max):
         variable (str): The variable's original name, or ``ECHOGRAM``.
         dive_start (pandas.Timestamp): Start of the dive.
         dive_end (pandas.Timestamp): End of the dive.
-        depth_min (float): Shallowest depth to show, in metres.
-        depth_max (float): Deepest depth to show, in metres.
+        depth_min (float): Shallowest depth to show, in meters.
+        depth_max (float): Deepest depth to show, in meters.
 
     Returns:
         A figure Panel can display, from ``make_echogram`` or
@@ -257,6 +276,36 @@ def update_profiles():
     profile_header.object = (f"## Profiles (latest dive): `{dive_start:%b %d %H:%M}` to `{dive_end:%b %d %H:%M}` UTC")
     profile_grid.ncols = min(len(chosen), 3)
     profile_grid.objects = [profile_figures[variable] for variable in chosen]
+
+def redraw_status():
+    """Show the current status data, and the T-S diagram of the last dive, at the window's end.
+
+    With the time slider's end at the end of the deployment (where it starts),
+    the cards show the newest data, measured from ``NOW``, and say whether the
+    glider is ``RECOVERED``. With the end moved earlier they replay that
+    moment: only data up to the end is used, "now" is the end, and the glider
+    is still at sea. The T-S diagram shows the last dive that finished by then.
+
+    Returns:
+        None: ``status_header``, ``status_area``, ``ts_header`` and
+        ``ts_area`` are updated in place.
+    """
+    end = time_slider.value_throttled[1]
+    if end >= FULL_END:
+        status_header.object = "## Current Status"
+        status_area.objects = [status_cards(data, now=NOW, recovered=RECOVERED, ncols=2)]
+    else:
+        status_header.object = f"## Current Status (as of `{end:%b %d %H:%M}` UTC)"
+        status_area.objects = [status_cards(data.window(None, end), now=end, recovered=False, ncols=2)]
+
+    dive = data.latest_dive(end)
+    if dive is None:
+        ts_header.object = "## T-S Diagram"
+        ts_area.objects = [pn.pane.Markdown("*No complete dive before the end of the time window.*")]
+        return
+    dive_start, dive_end = dive
+    ts_header.object = f"## T-S Diagram (latest dive)"
+    ts_area.objects = [make_ts_diagram(data, dive_start, dive_end, 0, depth_slider.end)]   # all depths
 
 
 
@@ -313,6 +362,7 @@ def on_time_change(event):
     redraw_map()
     redraw_heatmaps()
     update_profiles()
+    redraw_status()
 
 
 def on_depth_change(event):
@@ -340,12 +390,8 @@ redraw_map()
 show_chosen(science_area, science_figures, science_picker.value)
 show_chosen(engineering_area, engineering_figures, engineering_picker.value)
 update_profiles()
-
-start  = time_slider.value_start
-end = time_slider.value_end
-depth_min = depth_slider.value_start
-depth_max = depth_slider.value_end
-ts_area = make_ts_diagram(data, start, end, depth_min, depth_max)
+redraw_status()
+summary_area = summary_cards(data, now=NOW, recovered=RECOVERED)   # whole deployment: drawn once
 
 
 
@@ -382,16 +428,23 @@ sidebar_col = pn.Column(
 )
 
 
+# Build dashboard using FastListTemplate
+ACCENT = "#107bba"   # the dashboard's main color
 
 # Build dashboard using FastListTemplate
 dashboard = pn.template.FastListTemplate(
     title="Underwater Glider Data Nexus - Spring 2025 Deployment",
-    sidebar_width=360,
+    accent_base_color=ACCENT,
+    header_background=ACCENT,
     sidebar=[sidebar_col],
     main=[
         pn.Row(
             pn.Column("## Map", map_area),
-            pn.Column("## T-S Diagram", ts_area)
+            pn.Column("## Deployment summary", summary_area),
+        ),
+        pn.Row(
+            pn.Column(status_header, status_area),
+            pn.Column(ts_header, ts_area, width=460, sizing_mode="fixed"),
         ),
         pn.Column(profile_area),
         pn.Row(
