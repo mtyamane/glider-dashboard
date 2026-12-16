@@ -1,11 +1,9 @@
-"""
-- This file contains tests for the heatmap.py module in the figures package.
-The tests are designed to verify the functionality of the make_heatmap() function,
-ensuring it handles various scenarios correctly.
+"""Tests for make_heatmap() in the figures.heatmap module.
 
-- Our team built a small fake GliderData with 5 GPS fixes (Jan 5, 2025 - Jan 9, 2026) so the tests
-don't need the complicated real glider data. All 4 members used similar fake data but
-slightly different according to the function being tested.
+The tests check that make_heatmap() handles smoke, one-shot, edge, and pattern
+cases correctly. Instead of the real glider data, they use a small fake
+GliderData with 9 samples (Jan 5, 2025 to Jan 9, 2026). All four team members
+used similar fake data, adjusted slightly for the function being tested. 
 """
 
 
@@ -40,26 +38,22 @@ test_depth_max = 7000
 
 
 def test_heatmap_smoke():
-    """
+    """Checks that make_heatmap() runs without errors on the fake data.
+
     author:     Danner
     reviewer:   Zoey
     category:   smoke test
-
-    Smoke test to make sure make_heatmap() runs without errors
-    on the fake data.
     """
     # Checks if make_heatmap() works.
     make_heatmap(test_data, test_variable, test_start, test_last, test_depth_min, test_depth_max)
 
 
 def test_heatmap_oneshot():
-    """
+    """Checks that make_heatmap() returns a Matplotlib plot titled "salinity".
+    
     author:     Danner
     reviewer:   Zoey
     category:   one-shot test
-
-    One-shot test to make sure make_heatmap() returns a Matplotlib plot
-    and that the plot's title is the variable we asked for ("salinity").
     """
     # Stores plot in variable 'result'.
     result = make_heatmap(test_data, test_variable, test_start, test_last, test_depth_min, test_depth_max)
@@ -72,13 +66,13 @@ def test_heatmap_oneshot():
 
 
 def test_heatmap_time_edge():
-    """
+    """Checks that an end time before the start time gives the "No Time Data" placeholder.
+
+    The function should return the placeholder instead of crashing.
+
     author:     Danner
     reviewer:   Zoey
     category:   edge test
-
-    Edge test to make sure make_heatmap() returns the "No Time Data"
-    placeholder, instead of crashing, when the end time is before the start time.
     """
     # Swapped test_start and test_last so end is before the start dates. Should return the "No Time Data" placeholder.
     result = make_heatmap(test_data, test_variable, test_last, test_start, test_depth_min, test_depth_max)
@@ -91,13 +85,13 @@ def test_heatmap_time_edge():
 
 
 def test_heatmap_depth_edge():
-    """
+    """Checks that depth_max below depth_min gives the "No Depth Data" placeholder.
+
+    The function should return the placeholder instead of crashing.
+
     author:     Danner
     reviewer:   Zoey
     category:   edge test
-
-    Edge test to make sure make_heatmap() returns the "No Depth Data"
-    placeholder, instead of crashing, when depth_max is smaller than depth_min.
     """
     # Swapped the test_depth_min and test_depth_max so the depth_max is smaller than the depth_min. Should return the "No Depth Data" placeholder. 
     result = make_heatmap(test_data, test_variable, test_start, test_last, test_depth_max, test_depth_min)
@@ -122,14 +116,14 @@ test_cases = [
     ("2025-01-20", "2025-02-21", 216, 330)]
 
 def test_heatmap_pattern():
-    """
+    """Checks the plot while simulating the dashboard's time and depth sliders.
+
+    For each slider setting, the plot should have one dot per measurement in 
+    range and the right axis labels.
+
     author:     Danner
     reviewer:   Zoey
     category:   pattern test
-
-    Pattern test that simulates moving the dashboard's time and depth sliders.
-    For each setting, it makes sure the plot has one dot per measurement in
-    range and has the right axis labels.
     """
     # Loop through each test slider iterations in 'test_cases'
     for row in test_cases:
