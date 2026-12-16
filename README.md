@@ -18,7 +18,7 @@ Glider App for Near-real-time Data Exploration and Reports
 
 **GANDER** reads the near-real-time files a Slocum glider sends home (`.sbd` and `.tbd`) and puts the glider's track, health, and ocean measurements on one page. Choose a time window, a depth range, and the variables you want, and the figures update to match.
 
-[Quick Start](#quick-start) | [Dashboard Components](#dashboard-components) | [Use your own deployment](#use-your-own-deployment) | [Development](#development) | [Contributing](#contributing) | [Design Docs](design/README.md)
+[Quick Start](#quick-start) | [Dashboard Components](#dashboard-components) | [Use your own deployment](#use-your-own-deployment) | [Development](#development) | [Contributing](#contributing) | [Design Docs](design/)
 
 ![Dashboard](src/glider_dashboard/assets/dash-1.png)
 
