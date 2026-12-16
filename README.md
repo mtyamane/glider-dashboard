@@ -171,7 +171,7 @@ Report bugs and suggest features in [GitHub issues](https://github.com/mtyamane/
  
 ## Contributors
 
-Mark Yamane ([@mtyamane](https://github.com/mtyamane)), University of Washington, SAFS, email: mtyamane@uw.edu
+Mark Yamane ([@mtyamane](https://github.com/mtyamane), mtyamane@uw.edu), University of Washington, SAFS
 
 Shilong Zhu ([@zslPID](https://github.com/zslPID)), University of Washington, Mechanical Engineering
 
