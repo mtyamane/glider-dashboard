@@ -1,5 +1,5 @@
 <h1 align="center">
-<img src="src/glider_dashboard/assets/gander-logo-wName.svg" width="600">
+<img src="src/glider_dashboard/assets/gander-logo-wName.png" width="600">
 
 Glider App for Near-real-time Data Exploration and Reports
 </h1>
@@ -18,11 +18,11 @@ Glider App for Near-real-time Data Exploration and Reports
 
 **GANDER** reads the near-real-time files a Slocum glider sends home (`.sbd` and `.tbd`) and puts the glider's track, health, and ocean measurements on one page. Choose a time window, a depth range, and the variables you want, and the figures update to match.
 
+[Quick Start](#quick-start) | [Dashboard Components](#dashboard-components) | [Use your own deployment](#use-your-own-deployment) | [Development](#development) | [Contributing](#contributing) | [Design Docs](design/README.md)
+
 ![Dashboard](src/glider_dashboard/assets/dash-1.png)
 
 An example set up for Blinky (Unit 1151), a glider owned and operated by the [UAF Oceans Lab](https://sites.google.com/alaska.edu/uaf-oceans-lab/gliders).
-
-[Quick Start](#quick-start) | [Dashboard Components](#dashboard-components) | [Use your own deployment](#use-your-own-deployment) | [Development](#development) | [Contributing](#contributing) | [Design Docs](design/README.md)
 
 ## Quick Start
  
@@ -103,9 +103,9 @@ Replace the files in `data/`, then review these settings. Paths are relative to 
 | `LOST_COMMS_HOURS` | `cards/summary.py` | Hours without data before the status reads "Lost Comms" |
 | `SCIENCE`, `ENGINEERING` | `controls/variables.py` | Variable names, units, plot types, and color maps |
  
-The page title, description, and glider photo are near the bottom of `app.py`. The quality-control limits are in `_add_water_column()` in `glider_data.py`.
- 
-The loader expects the CTD and the oxygen sensor variable `sci_rinkoii_do`. A glider without them needs changes to `glider_data.py`.
+The page title, description, and glider photo are near the bottom of `app.py`. Modify these sections for your glider and deployment.
+
+The quality-control limits are in `_add_water_column()` in `glider_data.py`, and expects the CTD and the oxygen sensor variable `sci_rinkoii_do`. A glider without them needs changes to `glider_data.py`.
  
 Data is loaded once, when the server starts. Restart the server to pick up new files.
  
@@ -120,7 +120,7 @@ glider-dashboard/
 │   ├── glider_data.py    loads, cleans, and combines the glider files
 │   ├── cards/            summary and status cards
 │   ├── controls/         sliders, input boxes, and variable pickers
-│   ├── data/             glider files
+│   ├── data/             stores all glider files
 │   └── figures/          one module per figure
 ├── tests/                pytest suite
 ├── design/               user stories, use cases, meeting notes, and technology review
@@ -157,7 +157,7 @@ The tests use small made-up datasets, so they don't need the glider files. GitHu
  
 ### Built with
  
-[Panel](https://panel.holoviz.org/) for the app; [hvPlot](https://hvplot.holoviz.org/), [HoloViews](https://holoviews.org/), [Bokeh](https://bokeh.org/), and [Matplotlib](https://matplotlib.org/) for the figures; [dbdreader](https://github.com/smerckel/dbdreader) to read the Slocum files; and [xarray](https://xarray.dev/), [pandas](https://pandas.pydata.org/), and GSW for the data. The [design docs](design/README.md) include the technology review behind choosing Panel.
+[Panel](https://panel.holoviz.org/) for the app; [hvPlot](https://hvplot.holoviz.org/), [HoloViews](https://holoviews.org/), [Bokeh](https://bokeh.org/), and [Matplotlib](https://matplotlib.org/) for the figures; [dbdreader](https://github.com/smerckel/dbdreader) to read the Slocum files; and [xarray](https://xarray.dev/), [pandas](https://pandas.pydata.org/), and [GSW](https://teos-10.github.io/GSW-Python/) for the data. The [design docs](design/README.md) include the technology review behind choosing Panel.
  
 ## Contributing
  
