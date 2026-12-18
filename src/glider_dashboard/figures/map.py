@@ -1,39 +1,39 @@
-"""
-MAP FIGURE
-==========
+"""Map figure: where the glider surfaced, on an ocean basemap.
 
-Signature (fixed: app.py calls exactly this, so don't rename it or change the arguments):
+The dashboard calls ``make_map`` whenever the time slider changes, to show the
+GPS fixes taken inside the time window. Keep the function's name and
+arguments as they are, because app.py calls it as::
 
-    make_map(data, start, end)  ->  anything Panel can display
+    make_map(data, start, end)
 
-    data    GliderData from glider_data.load_glider (use data.eng for positions)
-    start   pandas.Timestamp, start of the time window
-    end     pandas.Timestamp, end of the time window
+The map is built in three steps:
 
-Return a Matplotlib figure wrapped in pn.pane.Matplotlib(fig, tight=True), an
-hvPlot/HoloViews plot, or any other Panel pane. Use matplotlib.figure.Figure(),
-not plt.subplots(): pyplot keeps every figure in memory inside a running server.
+1. ``gps_fixes`` picks the GPS fixes (taken while the glider is at the
+   surface) in the time window and drops missing or impossible positions.
+2. ``to_web_mercator`` converts longitude and latitude (degrees) to Web
+   Mercator meters, the coordinates that web map tiles use.
+3. ``make_map`` draws the track and the fixes on top of the Esri Ocean
+   basemap (land, water and bathymetry). The browser loads the tiles, so
+   the map needs internet access.
 
-Preview on its own, from the dashboard folder:   python -m figures.map
+Example:
+    Preview this figure on its own, from the dashboard folder::
 
-How this map is built
----------------------
-1. gps_fixes()        picks the GPS fixes (glider at the surface) in the time window
-                      and drops missing or impossible positions.
-2. to_web_mercator()  converts longitude/latitude (degrees) to Web Mercator
-                      metres, the coordinates that web map tiles use.
-3. make_map()         draws the surfacing track and points on top of the
-                      Esri Ocean basemap (land, water and bathymetry). The tiles
-                      are loaded by the browser, so the map needs internet access.
+        $ python -m figures.map
+
+Attributes:
+    OCEAN_TILES_URL (str): Address of the Esri Ocean basemap tiles; the
+        browser fills in ``{Z}``, ``{Y}`` and ``{X}`` for each tile.
+    MAP_HEIGHT (int): Height of the map, and of its placeholder box, in
+        pixels.
 """
 import holoviews as hv
-import holoviews.plotting.bokeh
+import holoviews.plotting.bokeh  # noqa: F401  (registers the Bokeh backend so .opts() works)
 import numpy as np
 import pandas as pd
 import panel as pn
-from holoviews.util.transform import lon_lat_to_easting_northing
-
 from figures.placeholder import placeholder
+from holoviews.util.transform import lon_lat_to_easting_northing
 
 OCEAN_TILES_URL = (
     "https://server.arcgisonline.com/ArcGIS/rest/services/"
@@ -43,20 +43,22 @@ MAP_HEIGHT = 480
 
 
 def gps_fixes(data, start, end):
-    """Return the GPS fixes between start and end as a DataFrame.
+    """List the GPS fixes between start and end.
 
-    Parameters
-    ----------
-    data : GliderData
-        Output of glider_data.load_glider.
-    start, end : pandas.Timestamp or None
-        Time window (None means no limit on that side).
+    Rows with a missing position, or a latitude or longitude outside the
+    possible range, are dropped.
 
-    Returns
-    -------
-    pandas.DataFrame
-        Columns "time", "lat", "lon" (decimal degrees), one row per fix,
-        sorted by time. Rows with missing or out-of-range positions are dropped.
+    Args:
+        data (GliderData): The glider data, from ``glider_data.load_glider``.
+        start (pandas.Timestamp or None): Start of the time window; None
+            means no limit.
+        end (pandas.Timestamp or None): End of the time window; None means
+            no limit.
+
+    Returns:
+        pandas.DataFrame: One row per fix, in time order, with columns
+        "time", "lat" and "lon" (decimal degrees). Empty, with the same
+        columns, if no fix is in the time window.
     """
     eng = data.window(start, end).eng
     fixes = pd.DataFrame({
@@ -69,17 +71,16 @@ def gps_fixes(data, start, end):
 
 
 def to_web_mercator(lon, lat):
-    """Convert longitude/latitude in degrees to Web Mercator x/y in metres.
+    """Convert longitude and latitude to Web Mercator coordinates.
 
-    Parameters
-    ----------
-    lon, lat : array-like
-        Longitudes and latitudes in decimal degrees, same length.
+    Args:
+        lon (array-like): Longitudes, in decimal degrees.
+        lat (array-like): Latitudes, in decimal degrees, the same length as
+            ``lon``.
 
-    Returns
-    -------
-    tuple of numpy.ndarray
-        (x, y) in metres, same length as the inputs.
+    Returns:
+        tuple of numpy.ndarray: ``(x, y)`` in meters, the same length as the
+        inputs.
     """
     return lon_lat_to_easting_northing(np.asarray(lon, dtype=float),
                                        np.asarray(lat, dtype=float))
@@ -88,18 +89,19 @@ def to_web_mercator(lon, lat):
 def make_map(data, start, end):
     """Draw where the glider surfaced between start and end on an ocean basemap.
 
-    Parameters
-    ----------
-    data : GliderData
-        Output of glider_data.load_glider.
-    start, end : pandas.Timestamp
-        Time window from the dashboard's time slider.
+    The fixes are joined by a line in time order. The first fix is a green
+    triangle and the last a red square, and hovering over a fix shows its
+    time and position.
 
-    Returns
-    -------
-    panel.pane.HoloViews or panel.pane.Markdown
-        The interactive map, or a placeholder message when the window has no
-        GPS fixes.
+    Args:
+        data (GliderData): The glider data, from ``glider_data.load_glider``.
+        start (pandas.Timestamp): Start of the time window.
+        end (pandas.Timestamp): End of the time window.
+
+    Returns:
+        panel.pane.HoloViews or panel.pane.Markdown: The interactive map,
+        titled with the number of fixes and the time window, or a
+        placeholder box if the window has no GPS fixes.
     """
     fixes = gps_fixes(data, start, end)
     if fixes.empty:

@@ -187,6 +187,8 @@ Claude was used to build a wireframe with placeholders for team members to async
 
 Shilong used Claude to setup the "RangeInputBox" class in "controls/input_box.py". Also used Claude to write the google docstrings in the same file.
 
+Zoey used Claude to build the map section. Also used Claude to write the google docstring in the same file. 
+
 No LLMs were used for `tests/`.
  
 ## License
