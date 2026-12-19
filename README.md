@@ -7,9 +7,9 @@ Glider App for Near-real-time Data Exploration and Reports
 
  > An interactive [Panel](https://github.com/holoviz/panel/) dashboard that brings together engineering, environmental, and biological data from [Slocum underwater gliders](https://www.teledynemarine.com/brands/webb-research/slocum-glider).
 
-[![Tests](https://github.com/mtyamane/glider-dashboard/actions/workflows/testsuite.yaml/badge.svg)](https://github.com/mtyamane/glider-dashboard/actions/workflows/ci.yaml)
+[![Tests](https://github.com/mtyamane/glider-dashboard/actions/workflows/testsuite.yaml/badge.svg)](https://github.com/mtyamane/glider-dashboard/actions/workflows/testsuite.yaml)
 [![Coverage](https://img.shields.io/endpoint?url=https://gist.githubusercontent.com/mtyamane/04a91fd929c8f194deaec65540d84d3a/raw/coverage.json)](https://github.com/mtyamane/glider-dashboard/actions)
-[![ruff](https://github.com/mtyamane/glider-dashboard/actions/workflows/ruff.yaml/badge.svg)](https://github.com/mtyamane/glider-dashboard/actions/workflows/ci.yaml)
+[![ruff](https://github.com/mtyamane/glider-dashboard/actions/workflows/ruff.yaml/badge.svg)](https://github.com/mtyamane/glider-dashboard/actions/workflows/ruff.yaml)
 [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Dark mode](https://img.shields.io/badge/dark%20mode-ready-5a0fc8.svg)](#theming)
