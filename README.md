@@ -189,7 +189,7 @@ Shilong used Claude to setup the "RangeInputBox" class in "controls/input_box.py
 
 Zoey used Claude to build the map section. Also used Claude to write the google docstring in the same file.
 
-Danner used Claude to help build `figures/heatmap.py` (plot code, empty-data handling, x-axis date formatting) and to add explanatory comments.
+Danner used Claude to help build `figures/heatmap.py` (plot code corrections, missing data handling, x-axis label formatting) and `tests/test_heatmap.py` (sample data setup), and to add proofread the docstrings and comments.
 
 No LLMs were used for `tests/`.
  
