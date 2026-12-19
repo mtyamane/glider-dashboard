@@ -79,7 +79,7 @@ branch = true
 omit = ["*/tests/*"]
 
 [tool.coverage.report]
-fail_under = 10  # what it takes to pass; 10 to pass for now
+fail_under = 20  # what it takes to pass; 10 to pass for now
 
 [tool.ruff]
 extend-exclude = ["tests"]   

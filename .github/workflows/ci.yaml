@@ -47,12 +47,27 @@ jobs:
       - name: Run Tests with Coverage
         run: pytest
       
-      - name: Extract coverage percentage
+      - name: Extract Coverage Percentage
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
         run: |
-          COV_PCT=$(python -c "import json; print(round(json.load(open('coverage.json'))['totals']['percent_covered'], 1))")
-          echo "COV_PCT=$COV_PCT" >> "$GITHUB_ENV"
+          python -c "
+          import json, os
+          pct = round(json.load(open('coverage.json'))['totals']['percent_covered'], 1)
+          if pct >= 80:
+              color = '4c1'       # brightgreen
+          elif pct >= 60:
+              color = '97ca00'    # green
+          elif pct >= 40:
+              color = 'dfb317'    # yellow
+          elif pct >= 20:
+              color = 'fe7d37'    # orange
+          else:
+              color = 'e05d44'    # red
+          with open(os.environ['GITHUB_ENV'], 'a') as f:
+              f.write(f'COV_PCT={pct}\nCOV_COLOR={color}\n')
+          "
 
-      - name: Update coverage badge
+      - name: Update Coverage Badge
         uses: schneegans/dynamic-badges-action@v1.9.0
         with:
           auth: ${{ secrets.GIST_SECRET }}
@@ -60,6 +75,7 @@ jobs:
           filename: coverage.json
           label: coverage
           message: ${{ env.COV_PCT }}%
+          color: ${{ env.COV_COLOR }}
         
       # Update output format to enable automatic inline annotations.
       - name: Run Ruff
