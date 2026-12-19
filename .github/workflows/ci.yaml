@@ -68,6 +68,7 @@ jobs:
           "
 
       - name: Update Coverage Badge
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
         uses: schneegans/dynamic-badges-action@v1.9.0
         with:
           auth: ${{ secrets.GIST_SECRET }}
