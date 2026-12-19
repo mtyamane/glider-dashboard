@@ -18,7 +18,7 @@ Glider App for Near-real-time Data Exploration and Reports
 
 **GANDER** reads the near-real-time files a Slocum glider sends home (`.sbd` and `.tbd`) and puts the glider's track, health, and ocean measurements on one page. Choose a time window, a depth range, and the variables you want, and the figures update to match.
 
-[Quick Start](#quick-start) | [Dashboard Components](#dashboard-components) | [Use your own deployment](#use-your-own-deployment) | [Development](#development) | [Contributing](#contributing) | [Design Docs](design/)
+[Quick Start](#quick-start) | [Dashboard Components](#dashboard-components) | [Use your own deployment](#use-your-own-deployment) | [Development](#development) | [Contributing](#contributing) | [Design Docs](design/) | [Name and Logo](design/name-and-logo.md) 
 
 ![Dashboard](src/glider_dashboard/assets/dash-1.png)
 
@@ -179,20 +179,47 @@ Zoey Lkhagvajav ([@ZoljargalZoey](https://github.com/ZoljargalZoey)), University
 
 Danner Peter ([@dannerjsp](https://github.com/dannerjsp)), University of Washington, BIME
  
-## LLM Usage
- 
-Claude (Opus 5.5, medium) drafted this README from the repository's code and docs. ChatGPT (GPT-6) and Claude (Opus 5.5, medium) were used for parts of the design work; see [`design/LLM_suggestions`](design/LLM_suggestions/README.md). Gemini Nano Banana 3 was used for initial logo generation.
+## AI Usage
 
-Claude was used to build a wireframe with placeholders for team members to asynchronously build their components.
+This project used large language models (LLMs) during development. In keeping
+with common open-source practice, we list each tool, its version, and what it
+was used for. Every AI-assisted contribution was reviewed by a team member, and
+the team takes full responsibility for all code and documentation in this
+repository.
 
-Shilong used Claude to setup the "RangeInputBox" class in "controls/input_box.py". Also used Claude to write the google docstrings in the same file.
+### Tools used
 
-Zoey used Claude to build the map section. Also used Claude to write the google docstring in the same file.
+| Tool | Version | Used for |
+|------|---------|----------|
+| Claude | Opus 5.5 (medium) | README drafting, design support, wireframe, code and docstring assistance |
+| ChatGPT | GPT-6 | Design support |
+| Gemini | Nano Banana 3 | Initial logo designs |
 
-Danner used Claude to help build `figures/heatmap.py` (plot code corrections, missing data handling, x-axis label formatting) and `tests/test_heatmap.py` (sample data setup), and to add proofread the docstrings and comments.
+### Project-wide
 
-No LLMs were used for `tests/`.
- 
+- **README:** Claude drafted this README from the repository's code and documentation, using guidance from repos discussed in [`design/constitution.md`](design/constitution.md).
+- **Design:** ChatGPT and Claude assisted with parts of the design work. Specific details can be found in [`design/LLM_suggestions`](design/LLM_suggestions).
+- **Logo:** Gemini generated the first versions of the logo.
+- **Wireframe:** Claude built the initial wireframe with placeholders so team
+  members could each build their own components asynchronously and the initial draft of Google-style docstrings in all directories aside from `tests/`.
+
+### By contributor
+
+| Contributor | Files | AI assistance |
+|-------------|-------|---------------|
+| Shilong | `controls/input_box.py` | Set up the `RangeInputBox` class and wrote Google-style docstrings |
+| Zoey | `figures/map.py` | Built the map section and wrote Google-style docstrings |
+| Danner | `figures/heatmap.py` | Plot code corrections, missing data handling, x-axis label formatting |
+| | `tests/test_heatmap.py` | Sample data setup |
+| Mark | `cards/*` | Built suites of cards based on use cases that were manually refined.* |
+|  | `controls/variables.py` | Added initial variable dictionaries from available data |
+|  | `figures/echogram.py` | Modified pre-existing echogram code built in Matplotlib to use `hvplot.quadmesh` and minor Panel-specific spacing adjustments |
+|  | `figures/preview.py` | Built `preview.py` during wireframe creation |
+|  | `figures/timeseries.py` | Added NaN insertion `break_at_gaps` for clean line breaks |
+|  | `figures/vertical_profile.py` | Added padding so profiles have shared visible depth range |
+
+*Note: Claude tried to build `cards/*` from scratch, even though Panel already has a built-in `pn.Card` component. It ended up being easier to manually write the generic function. This was a good reminder to check Panel's documentation for existing components before attempting to use or accepting AI-generated workarounds.
+
 ## License
  
 Distributed under the MIT License. See [LICENSE](LICENSE) for details.

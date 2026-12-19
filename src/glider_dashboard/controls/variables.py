@@ -58,7 +58,7 @@ SCIENCE = {
     "sci_flbbcd_cdom_units":       {"name": "CDOM", "units": "ppb", "cmap": "cmo.matter"},
     "sci_echodroid_sv":            {"name": "Echo Sv", "units": "dB", "plot": "timeseries"},
     "sci_echodroid_sa":            {"name": "Echo Sa", "units": "dB", "plot": "timeseries"},
-    "sci_echodroid_ctrmass":       {"name": "Echo centre of mass", "units": "m", "plot": "timeseries"},
+    "sci_echodroid_ctrmass":       {"name": "Echo center of mass", "units": "m", "plot": "timeseries"},
     "sci_echodroid_eqarea":        {"name": "Echo equivalent area", "units": "m", "plot": "timeseries"},
     "sci_echodroid_inertia":       {"name": "Echo inertia", "units": "m⁻²", "plot": "timeseries"},
     "sci_echodroid_aggindex":      {"name": "Echo aggregation index", "units": "m⁻¹", "plot": "timeseries"},
