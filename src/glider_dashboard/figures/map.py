@@ -28,7 +28,7 @@ Attributes:
         pixels.
 """
 import holoviews as hv
-import holoviews.plotting.bokeh  # noqa: F401  (registers the Bokeh backend so .opts() works)
+import holoviews.plotting.bokeh
 import numpy as np
 import pandas as pd
 import panel as pn

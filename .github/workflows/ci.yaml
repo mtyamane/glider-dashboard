@@ -32,7 +32,7 @@ jobs:
           activate-environment: ${{ env.ENV_NAME }}
           conda-remove-defaults: "true"
 
-      - name: Conda Info                    # This needs to match the environment.yaml file
+      - name: Conda Info  # This needs to match the environment.yaml file
         run: |
           conda info -a
           conda list
@@ -44,8 +44,17 @@ jobs:
       - name: Install
         run: pip install --no-deps .
 
-      - name: Run Tests
-        run: pytest                         # This is as simple as calling pytest
+      - name: Run Tests with Coverage
+        run: pytest
+
+      - name: Update coverage badge
+        uses: schneegans/dynamic-badges-action@v1.9.0
+        with:
+          auth: ${{ secrets.GIST_SECRET }}
+          gistID: 04a91fd929c8f194deaec65540d84d3a
+          filename: coverage.json
+          label: coverage
+          message: ${{ env.COV_PCT }}%
         
       # Update output format to enable automatic inline annotations.
       - name: Run Ruff

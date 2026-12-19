@@ -4,6 +4,7 @@ channels:
 dependencies:
   - pip
   - pytest
+  - pytest-cov
   - pyyaml>=5.4.1
   - setuptools_scm>=8.1
   - ruff

@@ -49,6 +49,7 @@ classifiers = [
 [project.optional-dependencies]
 dev = [
     "pytest",
+    "pytest-cov",
     "ruff",
 ]
 docs = [
@@ -70,13 +71,25 @@ Issues = "https://github.com/mtyamane/glider-dashboard/issues"
 [tool.pytest.ini_options]
 pythonpath = ["src/glider_dashboard"]
 testpaths = ["tests"]
+addopts = "--cov=src/glider_dashboard --cov-report=term-missing --cov-report=json"
+# apply coverage parameters, write out for human debugging and save to json
+
+[tool.coverage.run]
+branch = true
+omit = ["*/tests/*"]
+
+[tool.coverage.report]
+fail_under = 80
+
+[tool.ruff]
+extend-exclude = ["tests"]   
 
 [tool.ruff.lint]
 # add on to default ruff rules; require docstrings
 extend-select = [
     "D",                # require docstrings
     "I"                 # require import sorting (older versions of ruff don't automatically do this)
-]   
+]
 ignore = [
     "D104",             # ignore missing docstrings in __init__.py package files
     "D107"              # ignore docstrings in __init__ class methods
