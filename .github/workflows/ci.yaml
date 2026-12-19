@@ -46,6 +46,11 @@ jobs:
 
       - name: Run Tests with Coverage
         run: pytest
+      
+      - name: Extract coverage percentage
+        run: |
+          COV_PCT=$(python -c "import json; print(round(json.load(open('coverage.json'))['totals']['percent_covered'], 1))")
+          echo "COV_PCT=$COV_PCT" >> "$GITHUB_ENV"
 
       - name: Update coverage badge
         uses: schneegans/dynamic-badges-action@v1.9.0
