@@ -42,7 +42,7 @@ jobs:
           fi
 
       - name: Install
-        run: pip install --no-deps .
+      - run: pip install --no-deps -e .
 
       - name: Run Tests with Coverage
         run: pytest
