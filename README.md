@@ -19,7 +19,7 @@ Glider App for Near-real-time Data Exploration and Reports
 
 **GANDER** reads the near-real-time files a Slocum glider sends home (`.sbd` and `.tbd`) and puts the glider's track, health, and ocean measurements on one page. Choose a time window, a depth range, and the variables you want, and the figures update to match.
 
-[Quick Start](#quick-start) | [Dashboard Components](#dashboard-components) | [Use your own deployment](#use-your-own-deployment) | [Development](#development) | [Contributing](#contributing) | [Design Docs](design/) | [Name and Logo](design/name-and-logo.md) 
+[Quick Start](#quick-start) | [Dashboard Components](#dashboard-components) | [Development](#development) | [Contributing](#contributing) | [Design Docs](design/) | [Name and Logo](design/name-and-logo.md) 
 
 ![Dashboard](src/glider_dashboard/assets/dash-1.png)
 
@@ -81,7 +81,7 @@ The dashboard opens in your browser. Run the command from `src/glider_dashboard`
  
 To see the glider's status at an earlier moment, move the end of the time slider back. The current status cards, T-S diagram, and profiles then use only data up to that time. The deployment summary always covers the whole deployment.
  
-### Data processing
+### Data Processing
  
 Keep these steps in mind when you interpret the figures:
  
@@ -90,7 +90,7 @@ Keep these steps in mind when you interpret the figures:
 - **Depth:** values are interpolated from the glider's `m_depth`. Gaps longer than 2 minutes are left blank.
 - **Dives:** a gap of more than 10 minutes between science samples starts a new dive.
  
-## Use your own deployment
+## Use your own Deployment
  
 Replace the files in `data/`, then review these settings. Paths are relative to `src/glider_dashboard/`.
  
@@ -104,7 +104,7 @@ Replace the files in `data/`, then review these settings. Paths are relative to 
 | `LOST_COMMS_HOURS` | `cards/summary.py` | Hours without data before the status reads "Lost Comms" |
 | `SCIENCE`, `ENGINEERING` | `controls/variables.py` | Variable names, units, plot types, and color maps |
  
-The page title, description, and glider photo are near the bottom of `app.py`. Modify these sections for your glider and deployment.
+The page title and description are near the bottom of `app.py`, and glider photo is pulled from `assets/`. Modify these sections for your glider and deployment!
 
 The quality-control limits are in `_add_water_column()` in `glider_data.py`, and expects the CTD and the oxygen sensor variable `sci_rinkoii_do`. A glider without them needs changes to `glider_data.py`.
  
@@ -129,7 +129,7 @@ glider-dashboard/
 └── pyproject.toml        package metadata, pytest and Ruff settings
 ```
  
-### Work on a figure
+### Work on a Figure
  
 Reload the dashboard each time you save:
  
@@ -144,7 +144,7 @@ Or preview one figure by itself, using the same data:
 python -m figures.map        # or heatmap, timeseries, ts_diagram, echogram
 ```
  
-### Test and lint
+### Test and Lint
  
 From the top folder of the repository, install the package once, then run the checks:
  
@@ -156,7 +156,7 @@ ruff check .
  
 The tests use small made-up datasets, so they don't need the glider files. GitHub Actions runs both checks on every push.
  
-### Built with
+### Built With:
  
 [Panel](https://panel.holoviz.org/) for the app; [hvPlot](https://hvplot.holoviz.org/), [HoloViews](https://holoviews.org/), [Bokeh](https://bokeh.org/), and [Matplotlib](https://matplotlib.org/) for the figures; [dbdreader](https://github.com/smerckel/dbdreader) to read the Slocum files; and [xarray](https://xarray.dev/), [pandas](https://pandas.pydata.org/), and [GSW](https://teos-10.github.io/GSW-Python/) for the data. The [design docs](design/README.md) include the technology review behind choosing Panel.
  
